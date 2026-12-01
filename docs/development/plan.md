@@ -128,6 +128,28 @@ Postup implementace:
    - [x] Stávající Bruno requesty s registrací potvrzují e-mail automaticky pomocným requestem `helper-confirm-email` (čte Mailpit API)
    - [x] Ověření, commit
 
+11) Dodělávky: drobná doplnění API a konfigurace, která vyšla najevo po dokončení kroků 1 až 10. Odhlášení ze všech zařízení, detail odkazu, detail uživatele pro admina, ochrana proti duplicitním odkazům, přesměrování na stránku frontendu po potvrzení e-mailu a CORS pro povolené frontendy.
+   - [ ] `POST /api/auth/logout-all` (`api/auth/logoutall`): přihlášený, bez těla, zneplatní všechny refresh tokeny uživatele (`RefreshTokenService.revokeAll`), `204`, bez tokenu `401`. Access token zůstává platný do expirace
+   - [ ] `GET /api/links/{id}` (`api/link/detail`): detail vlastního odkazu, cizí nebo neexistující odkaz `404 LINK_NOT_FOUND`
+   - [ ] `GET /api/admin/users/{id}` (`api/user/detail`): jen `ADMIN`, odpověď `id`, `email`, `role`, `emailVerified`, `createdAt`, neexistující uživatel `404 USER_NOT_FOUND`
+   - [ ] Duplicitní odkazy: migrace `V6` přidá `favorite_link.url_hash` (SHA-256 normalizované URL), doplní ho existujícím řádkům, odstraní stávající duplicity (zůstane nejstarší odkaz, čítače kliků se sečtou) a vytvoří unikátní index `(user_id, url_hash)`
+   - [ ] `LinkUrlNormalizer` ve `services/` (trim, celá URL malými písmeny, bez koncového `/`, stejné pravidlo jde zapsat i v SQL, takže ho použije i migrace); `POST /api/links` i `PUT /api/links/{id}` vrací `409 LINK_ALREADY_EXISTS`, když uživatel už má odkaz se stejnou URL (úprava odkazu na jeho vlastní URL je v pořádku, souběh zachytí unikátní index)
+   - [ ] Přesměrování po potvrzení e-mailu: `.env` proměnná `FRONTEND_EMAIL_VERIFIED_URL`; `GET /api/auth/verify-email?token=...` odpoví `302` na tuto adresu s parametrem `status` (`verified`, `already-verified`, `expired`, `invalid`), `POST` zůstává JSON. Bez nastavené adresy se `GET` chová jako dosud (JSON)
+   - [ ] CORS: `.env` proměnná `CORS_ALLOWED_ORIGINS` (čárkou oddělený seznam frontendů), `CorsConfigurationSource` v `common/security` napojený na Spring Security, povolené metody `GET, POST, PUT, DELETE, OPTIONS`, hlavičky `Authorization` a `Content-Type`, bez cookies. Preflight (`OPTIONS`) projde bez tokenu. Dosud CORS nastavený nebyl
+   - [ ] `.env.example`: `FRONTEND_EMAIL_VERIFIED_URL`, `CORS_ALLOWED_ORIGINS`
+   - [ ] Bruno: logout-all (refresh tokeny po něm `401`), detail odkazu (vlastní `200`, cizí `404`), detail uživatele (`200`, `404`, USER `403`), duplicitní odkaz (`409` při vytvoření i úpravě), přesměrování (`302` s `Location` a bez následování), CORS (povolený a nepovolený `Origin`, preflight)
+   - [ ] Ověření, commit
+
+12) Kontejner pro backend: samotná aplikace poběží jako kontejner definovaný v `docker-compose.yml` vedle MariaDB a Mailpitu. Platí obecné pravidlo, že kontejnery se tvoří jen přes `docker-compose.yml`.
+   - [ ] `Dockerfile` (vícestupňový): build stage s JDK 25 a Maven wrapperem (`./mvnw -DskipTests package`, testy potřebují DB), runtime stage jen s JRE 25, aplikace jako nepřivilegovaný uživatel, `-XX:MaxRAMPercentage`, vrstvy cache pro závislosti
+   - [ ] `.dockerignore` (`target/`, `.git/`, `.env`, `.logs/`, `.bruno/`, `docs/`, IDE soubory), `.env` se do image nikdy nekopíruje
+   - [ ] Služba `backend` v `docker-compose.yml`: `build: .`, `depends_on` s podmínkou `service_healthy` (MariaDB, Mailpit), `env_file: .env` a `environment` přepisující adresy pro síť compose (`DB_HOST=mariadb`, `DB_PORT=3306`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`), port `${APP_PORT:-8080}:8080`, `restart: unless-stopped`
+   - [ ] Healthcheck kontejneru přes `GET /health` (v image je `wget` nebo `curl`) a `start_period` pro Flyway migrace
+   - [ ] Logy do volume (`./.logs` na hostu, `LOG_FILE` uvnitř kontejneru), aplikace loguje i na konzoli (`docker compose logs backend`)
+   - [ ] `.env.example`: `APP_PORT`; v komentáři vysvětlit, že `DB_PORT` a `SMTP_PORT` jsou porty na hostu a kontejner si v síti compose přepisuje na vnitřní
+   - [ ] Ověření: `docker compose up -d --build`, `GET /health`, `GET /health-db`, Swagger UI, e-mail s odkazem v Mailpitu a celá Bruno kolekce proti kontejneru
+   - [ ] Ověření, commit
+
 Po implementaci každého kroku udělat commit do GIT.
 
 **Obecné pravidlo: všechny kontejnery (databáze, testovací SMTP server apod.) se povinně vytvářejí přes `docker-compose.yml`. Žádné ruční `docker run`.**
@@ -180,8 +202,11 @@ Po implementaci každého kroku udělat commit do GIT.
 | 9 | `DELETE /api/admin/users/{id}` | smazání uživatele | admin |
 | 9 | `PUT /api/admin/users/{id}/role` | změna role uživatele, tělo `{ "role": "ADMIN" }` nebo `"USER"` | admin |
 | 10 | `POST /api/auth/verify-email` | potvrzení e-mailu, tělo `{ "token": "..." }` | veřejný |
-| 10 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže) | veřejný |
+| 10 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže), od kroku 11 přesměruje na stránku frontendu | veřejný |
 | 10 | `POST /api/auth/resend-verification` | znovu odešle potvrzovací e-mail, tělo `{ "email": "..." }` | veřejný |
+| 11 | `POST /api/auth/logout-all` | zneplatnění všech refresh tokenů uživatele (odhlášení ze všech zařízení) | přihlášený |
+| 11 | `GET /api/links/{id}` | detail vlastního odkazu | vlastník |
+| 11 | `GET /api/admin/users/{id}` | detail uživatele | admin |
 
 - Admin má oddělené `/api/admin/*` endpointy s vlastními controllery a use cases. Běžné `/api/links/*` vždy pracují jen s odkazy přihlášeného uživatele, i pro admina.
 - Cizí odkaz (jiný vlastník) vrací `404`, aby se nepotvrzovala jeho existence.
@@ -248,6 +273,22 @@ Po implementaci každého kroku udělat commit do GIT.
 - Přihlášení neověřeného uživatele vrací `403 EMAIL_NOT_VERIFIED` až po kontrole hesla (špatné heslo je pořád `401`), takže nelze zjišťovat, které e-maily existují. Refresh vrací `403` ještě před spotřebováním tokenu. Uživatelé z doby před migrací `V5`, seedovaný admin a uživatelé vytvoření adminem (`POST /api/admin/users`) jsou ověření rovnou.
 - Odkaz v e-mailu obsahuje token v query stringu. Ten se nikdy neloguje (log obsahuje cestu bez query).
 
+### Dodělávky (krok 11)
+- Odhlášení ze všech zařízení: `POST /api/auth/logout-all` je jen tenká vrstva nad `RefreshTokenService.revokeAll`. Už vydané access tokeny platí do expirace (max 5 minut), jako u ostatních operací.
+- Detail odkazu používá stejnou kontrolu vlastnictví jako úprava a mazání (`findByIdAndUserId`), takže cizí odkaz je `404`, ne `403`. Detail uživatele je v `/api/admin/**`, tedy jen pro admina.
+- Duplicitní odkazy se posuzují podle URL, ne podle titulku, a jen v rámci jednoho uživatele (různí uživatelé si mohou uložit stejnou URL). Sloupec `url` (až 2048 znaků) nelze v MariaDB s `utf8mb4` unikátně indexovat (limit klíče 3072 bajtů), proto se unikátní index staví nad `url_hash`, SHA-256 normalizované URL. Normalizace je záměrně jednoduchá a stejná v Javě i v SQL: `trim`, celá URL malými písmeny, odstranění koncového `/`. Důsledek: cesty lišící se jen velikostí písmen (technicky různé URL) se berou jako duplicita. Pro výukovou aplikaci je to přijatelný kompromis a je potřeba ho zmínit v dokumentaci API.
+- Migrace `V6` nejdřív doplní `url_hash` všem existujícím řádkům (`SHA2(...)` se stejnou normalizací), potom odstraní už existující duplicity a teprve nakonec vytvoří unikátní index `(user_id, url_hash)`, jinak by index selhal. Z duplicit zůstane nejstarší záznam a čítače kliků ostatních se k němu přičtou. Migraci ověřit na databázi, do které se duplicity předem vloží.
+- Přesměrování po potvrzení e-mailu: uživatel klikne na odkaz v e-mailu v prohlížeči a JSON mu nic neřekne. `GET /api/auth/verify-email` proto odpoví `302` na `FRONTEND_EMAIL_VERIFIED_URL` s parametrem `status` (`verified`, `already-verified`, `expired`, `invalid`). Token se do adresy nikdy nepřidává a cíl přesměrování je jen hodnota z konfigurace (žádný parametr z requestu), takže nevzniká otevřené přesměrování. Frontend stránka si podle `status` zobrazí hlášku a případně nabídne „poslat e-mail znovu". `POST /api/auth/verify-email` vrací dál JSON. Není-li adresa nastavená, `GET` vrací JSON jako v kroku 10. Při testu v Bruno je nutné přesměrování nenásledovat (`maxRedirects: 0`), aby šlo ověřit hlavičku `Location`.
+- CORS: dosud nebyl nastavený (`cors(withDefaults())` bez konfigurace nic nepovolí), takže by prohlížečový frontend na jiném původu nefungoval. Povolené původy jsou jen z konfigurace (`CORS_ALLOWED_ORIGINS`, čárkou oddělené, např. `http://localhost:5173,http://localhost:3000`), žádné `*`. Cookies se nepoužívají, takže `allowCredentials` zůstává vypnuté. Nepovolený původ dostane odpověď Spring `403 Invalid CORS request` (generovanou CORS filtrem před aplikačním handlerem, bez jednotného chybového objektu).
+
+### Kontejner backendu (krok 12)
+- Image se staví z `Dockerfile` v kořeni projektu a služba `backend` je v `docker-compose.yml`. Jiný způsob spouštění kontejnerů se nepoužívá.
+- Build probíhá uvnitř Dockeru (vícestupňový), aby vývojář nepotřeboval lokální JDK. Testy se v image nespouští (potřebují databázi), spouštějí se zvlášť přes `./mvnw verify`.
+- Hodnoty z `.env` dostane kontejner přes `env_file`. Soubor `.env` se do image nekopíruje (patří do `.dockerignore`), takže v něm nejsou žádná tajemství. `spring.config.import=optional:file:.env` proto v kontejneru nic nenajde a vše se čte z proměnných prostředí.
+- Pozor na porty: `DB_PORT` a `SMTP_PORT` v `.env` jsou porty na hostu. Uvnitř sítě compose se služby oslovují jménem a vnitřním portem, proto `environment` u služby `backend` nastaví `DB_HOST=mariadb`, `DB_PORT=3306`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`. `environment` má přednost před `env_file`.
+- Lokálně spuštěná aplikace (IDE, `./mvnw spring-boot:run`) a kontejner `backend` používají stejný port `8080`, nemohou běžet současně. Pro vývoj stačí zastavit kontejner (`docker compose stop backend`).
+- Kontejner běží pod nepřivilegovaným uživatelem a nemá zapisovatelné nic kromě složky s logy.
+
 ### Chyby (global exception handling)
 - `@RestControllerAdvice` vrací jednotný objekt `{ timestamp, status, error, code, message, path, details[] }`.
 - Mapování: validace `400`, nevalidní JSON `400`, neautentizovaný `401`, nedostatečná role `403`, nenalezeno `404`, duplicitní email `409`, ostatní `500` bez úniku interních detailů.
@@ -259,6 +300,8 @@ Po implementaci každého kroku udělat commit do GIT.
 - Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 10 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
 - Proměnné: `LOG_FILE` (volitelná, výchozí `./.logs/app.log`), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 - Krok 10: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace). Navíc `MAILPIT_UI_PORT` (výchozí `8025`). `SMTP_PORT` používá docker-compose jako port na hostu i aplikace jako cílový port, takže při kolizi stačí změnit tuto jednu hodnotu (a `MAILPIT_UI_PORT`).
+- Krok 11: `FRONTEND_EMAIL_VERIFIED_URL` (stránka frontendu po potvrzení e-mailu, volitelná) a `CORS_ALLOWED_ORIGINS` (povolené frontendy, čárkou oddělené).
+- Krok 12: `APP_PORT` (port backendu na hostu, výchozí `8080`).
 
 ### Logování (krok 5)
 - Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (`max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`; archivy se jmenují `app.log.yyyy-MM-dd.N.gz`). Složka `.logs/` je v `.gitignore`.
@@ -277,7 +320,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Plán testy výslovně nevyžaduje. Ověřování jede přes Bruno. Doplním jen minimální testy tam, kde jsou levné (např. kontext se načte), a jednotkové testy use casů jen když o ně požádáš.
 
 ### Postup a commity
-- Každý z 10 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
+- Každý z 12 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
 
 
 
