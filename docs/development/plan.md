@@ -30,7 +30,7 @@ Postup implementace:
 
 1) základní jádro aplikace + jednoduchý /health endpoint, swagger + Bruno skript na spuštění.
    - [x] Úprava `pom.xml`: Java 25, závislosti web, validation, springdoc-openapi
-   - [x] Struktura balíčků (`common`, `health`) a `application.properties`
+   - [x] Struktura balíčků (`common`, `api/health`) a `application.properties`
    - [x] `GET /health` (HealthController, HealthUseCase, HealthResponse)
    - [x] Swagger UI dostupné na `/swagger-ui.html`
    - [x] Základ global exception handlingu (jednotný chybový objekt)
@@ -111,8 +111,13 @@ Po implementaci každého kroku udělat commit do GIT.
 ### Technologie a konvence
 - Java 25, Spring Boot 4.2, Maven (wrapper je již v projektu), MariaDB, Flyway, springdoc-openapi (Swagger UI), jjwt (nebo ekvivalent) pro JWT, BCrypt ze Spring Security.
 - Kód (třídy, endpointy, chybové kódy, názvy sloupců) anglicky. Dokumentace (plan, README) česky.
-- Základní balíček: `cz.osu.prf.kip.springboot7opr3demo`. Struktura VSA: balíček podle funkce (`health`, `user`, `auth`, `link`, `admin`), v něm `XxxController`, `XxxRequest`, `XxxUseCase`, `XxxResponse`. Sdílené věci (exception handling, security, konfigurace) v `common`.
-- Větev: repozitář je zatím bez commitů a aktuální větev je `master`. Hlavní větev má být `main`, proto před prvním commitem přejmenovat `git branch -m main`.
+- Základní balíček: `cz.osu.prf.kip.springboot7opr3demo`. Struktura balíčků (závazná):
+  - `api/<feature>/` (např. `api/health`, `api/user`, `api/auth`, `api/link`, `api/admin`): **všechno kolem controlleru**, tedy `XxxController`, `XxxRequest`, `XxxResponse` a `XxxUseCase` (VSA, jedna funkce = jeden controller + jeho use case). Žádné controllery mimo `api/`.
+  - `model/`: JPA entity a repository (`AppUser`, `AppUserRepository`, ...).
+  - `services/`: sdílené služby, které nepatří do jednoho use case (např. `EmailSender`, `JwtService`, `PasswordService`).
+  - `common/`: průřezové věci bez doménové logiky (global exception handling, security konfigurace, obecná konfigurace).
+  - Balíček `health` byl po kroku 2 přesunut do `api/health`.
+- Větev: hlavní větev je `main` (přejmenováno v kroku 1).
 
 ### Role a administrátor
 - `AppUser` dostane pole `role` (`USER` / `ADMIN`). Registrace vždy vytváří `USER`.
