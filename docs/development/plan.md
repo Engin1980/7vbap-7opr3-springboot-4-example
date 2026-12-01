@@ -29,13 +29,13 @@ Konfigurace v application.properties, citlivé věci do .env + přidat .env.exam
 Postup implementace: 
 
 1) základní jádro aplikace + jednoduchý /health endpoint, swagger + Bruno skript na spuštění.
-   - [ ] Úprava `pom.xml`: Java 25, závislosti web, validation, springdoc-openapi
-   - [ ] Struktura balíčků (`common`, `health`) a `application.properties`
-   - [ ] `GET /health` (HealthController, HealthUseCase, HealthResponse)
-   - [ ] Swagger UI dostupné na `/swagger-ui.html`
-   - [ ] Základ global exception handlingu (jednotný chybový objekt)
-   - [ ] Bruno kolekce `.bruno/` + prostředí `local` + request `health`
-   - [ ] Přejmenování větve na `main`, `./mvnw verify`, commit
+   - [x] Úprava `pom.xml`: Java 25, závislosti web, validation, springdoc-openapi
+   - [x] Struktura balíčků (`common`, `health`) a `application.properties`
+   - [x] `GET /health` (HealthController, HealthUseCase, HealthResponse)
+   - [x] Swagger UI dostupné na `/swagger-ui.html`
+   - [x] Základ global exception handlingu (jednotný chybový objekt)
+   - [x] Bruno kolekce `.bruno/` + prostředí `local` + request `health`
+   - [x] Přejmenování větve na `main`, `./mvnw verify`, commit
 2) Vytvoření kontejneru pro databázi + .env souboru, úprava application.properties aby zohlednil .env proměnné a stejně tak Springboot aby zohlednil .env proměnné. Udělat endpoint /health-db, který vrací příznak úspěšného připojení do DB + čas odpovědi db v ms.
    - [ ] `docker-compose.yml` s MariaDB (volume, healthcheck, hodnoty z `.env`)
    - [ ] `.env`, `.env.example`, `.env` v `.gitignore`

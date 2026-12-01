@@ -1,0 +1,62 @@
+package cz.osu.prf.kip.springboot7opr3demo.common.error;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, WebRequest request) {
+    List<String> details = ex.getBindingResult().getFieldErrors().stream()
+        .map(e -> e.getField() + ": " + e.getDefaultMessage())
+        .toList();
+    return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Request validation failed", request, details);
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, WebRequest request) {
+    return build(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST", "Malformed or missing request body", request, List.of());
+  }
+
+  @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+  ResponseEntity<ApiError> handleNotFound(Exception ex, WebRequest request) {
+    return build(HttpStatus.NOT_FOUND, "NOT_FOUND", "Resource not found", request, List.of());
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  ResponseEntity<ApiError> handleMethod(HttpRequestMethodNotSupportedException ex, WebRequest request) {
+    return build(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<ApiError> handleUnexpected(Exception ex, WebRequest request) {
+    log.error("Unhandled exception", ex);
+    return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Unexpected server error", request, List.of());
+  }
+
+  private ResponseEntity<ApiError> build(HttpStatusCode status, String code, String message,
+      WebRequest request, List<String> details) {
+    HttpStatus http = HttpStatus.valueOf(status.value());
+    String path = request instanceof ServletWebRequest swr ? swr.getRequest().getRequestURI() : "";
+    ApiError body = new ApiError(Instant.now(), http.value(), http.getReasonPhrase(), code, message, path, details);
+    return ResponseEntity.status(http).body(body);
+  }
+}
