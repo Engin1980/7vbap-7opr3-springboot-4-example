@@ -1,0 +1,34 @@
+meta {
+  name: user create
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "placeholder@example.com"
+  }
+}
+
+script:pre-request {
+  bru.setVar("createdEmail", "bruno-" + Date.now() + "@example.com");
+  req.setBody({ email: bru.getVar("createdEmail") });
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("returns created user", function () {
+    expect(res.getBody().id).to.be.a("number");
+    expect(res.getBody().role).to.equal("USER");
+    expect(res.getBody()).to.not.have.property("passwordHash");
+  });
+}

@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +45,17 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
   ResponseEntity<ApiError> handleMethod(HttpRequestMethodNotSupportedException ex, WebRequest request) {
     return build(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(ConflictException.class)
+  ResponseEntity<ApiError> handleConflict(ConflictException ex, WebRequest request) {
+    return build(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<ApiError> handleIntegrity(DataIntegrityViolationException ex, WebRequest request) {
+    log.warn("Data integrity violation", ex);
+    return build(HttpStatus.CONFLICT, "DATA_CONFLICT", "Request conflicts with existing data", request, List.of());
   }
 
   @ExceptionHandler(Exception.class)

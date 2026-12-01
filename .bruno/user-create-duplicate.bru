@@ -1,0 +1,26 @@
+meta {
+  name: user create duplicate 409
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "placeholder@example.com"
+  }
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("createdEmail") });
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq EMAIL_ALREADY_EXISTS
+}

@@ -1,0 +1,22 @@
+meta {
+  name: user list
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("contains created user", function () {
+    const emails = res.getBody().map(u => u.email);
+    expect(emails).to.include(bru.getVar("createdEmail"));
+  });
+}

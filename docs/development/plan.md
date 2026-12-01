@@ -45,13 +45,13 @@ Postup implementace:
    - [x] Bruno request `health-db`
    - [x] Ověření, commit
 3) Připojení databáze - entita uživatele (AppUser) + repository; endpointy na přidání uživatele a vrácení všech uživatelů. Při přidávání uživatelů zatím neřešit hash hesla - ukládat například prázdné. Správu db dělat přes FlyWay migrační skripty.
-   - [ ] Závislosti Flyway (+ MariaDB modul), `ddl-auto=validate`, `open-in-view=false`
-   - [ ] Migrace `V1__create_app_user.sql` (`id`, `email` unique, `password_hash`, `role`, `created_at`)
-   - [ ] Entita `AppUser`, `AppUserRepository`
-   - [ ] `POST /api/admin/users` (Request s validací, UseCase, Response), duplicitní email `409`
-   - [ ] `GET /api/admin/users` vrací všechny uživatele
-   - [ ] Bruno requesty včetně chyb `400` a `409`
-   - [ ] Ověření, commit
+   - [x] Závislosti Flyway (+ MariaDB modul), `ddl-auto=validate`, `open-in-view=false`
+   - [x] Migrace `V1__create_app_user.sql` (`id`, `email` unique, `password_hash`, `role`, `created_at`)
+   - [x] Entita `AppUser`, `AppUserRepository`
+   - [x] `POST /api/admin/users` (Request s validací, UseCase, Response), duplicitní email `409`
+   - [x] `GET /api/admin/users` vrací všechny uživatele
+   - [x] Bruno requesty včetně chyb `400` a `409`
+   - [x] Ověření, commit
 4) Přidání stránkování při získávání všech uživatelů, vhodná implmeentace dotazu do DB.
    - [ ] Parametry `page`, `size`, `sort` s limity (výchozí 20, max 100) a whitelistem řazení
    - [ ] Repository dotaz přes `Pageable` (`Page<AppUser>` nebo projekce, bez načítání všeho do paměti)
@@ -163,6 +163,8 @@ Po implementaci každého kroku udělat commit do GIT.
 - `refresh_token`: `id`, `user_id` (FK), `token_hash` (ukládá se hash tokenu, ne token), `expires_at`, `revoked`, `created_at`.
 - Krok 8: `app_user` dostane `email_verified` (boolean, výchozí `false`). Nová tabulka `email_verification_token`: `id`, `user_id` (FK), `token_hash`, `expires_at`, `used_at`, `created_at`. Migrace nastaví `email_verified = true` stávajícím uživatelům a seedovaný admin je ověřený vždy.
 - Schéma spravuje výhradně Flyway (`ddl-auto=validate`). Vypnout `open-in-view`.
+- Od kroku 3 aplikace při startu spouští Flyway, takže databáze musí běžet (`docker compose up -d`), jinak start selže. `/health-db` pak hlásí `503` jen při výpadku za běhu. `contextLoads` test také potřebuje běžící DB.
+- E-mail se ukládá trimnutý a malými písmeny.
 - V kroku 3 je `password_hash` prázdný řetězec, takže sloupec je `NOT NULL`. V kroku 5 se doplní skutečný hash.
 
 ### Zabezpečení (kroky 5 a 6)
