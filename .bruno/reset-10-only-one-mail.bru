@@ -1,0 +1,20 @@
+meta {
+  name: reset: still only one reset e-mail
+  type: http
+  seq: 309
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{resetEmail}}%20subject:Reset
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(700);
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: eq 1
+}

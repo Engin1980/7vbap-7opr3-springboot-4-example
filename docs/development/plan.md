@@ -129,15 +129,15 @@ Postup implementace:
    - [x] Ověření, commit
 
 11) Obnova zapomenutého hesla: uživatel, který zapomene heslo, si ho může nastavit nové pomocí odkazu zaslaného e-mailem. Využívá stejný mechanismus jako potvrzení e-mailu (jednorázový token uložený jako hash, odeslání po commitu, Mailpit, odkaz na frontend).
-   - [ ] Migrace `V6`: tabulka `password_reset_token` (`id`, `user_id` FK `ON DELETE CASCADE`, `token_hash` unikátní, `expires_at`, `used_at`, `created_at`, index `(user_id, created_at)`), entita a repository
-   - [ ] `.env`: `FRONTEND_PASSWORD_RESET_URL` (stránka frontendu pro zadání nového hesla) a `PASSWORD_RESET_TTL_MINUTES` (výchozí 30), doplnit do `.env.example`
-   - [ ] `PasswordResetService` ve `services/` (token 256 bitů, uložen jako SHA-256 hash, nový token zneplatní starší nepoužité, limit jednou za minutu na uživatele, úklid expirovaných) a odeslání e-mailu přes `EmailSender` (událost po commitu, asynchronně, chyba SMTP se jen zaloguje)
-   - [ ] `POST /api/auth/forgot-password` (`api/auth/forgotpassword`): tělo `email`, odpověď vždy `202` se stejným textem bez ohledu na to, jestli účet existuje; e-mail se pošle jen existujícímu uživateli s potvrzeným e-mailem a bez překročení limitu
-   - [ ] `POST /api/auth/reset-password` (`api/auth/resetpassword`): tělo `token` a `newPassword` (pravidla síly jako při registraci), neplatný nebo už použitý token `400 INVALID_RESET_TOKEN`, expirovaný `410 RESET_TOKEN_EXPIRED`, úspěch `204`
-   - [ ] Po úspěšném resetu: nové bcrypt heslo, token se označí jako použitý, ostatní tokeny uživatele se smažou a všechny refresh tokeny se zneplatní (`RefreshTokenService.revokeAll`). Reset uživatele nepřihlašuje
-   - [ ] `SecurityConfig`: oba endpointy veřejné; v logu nesmí být token ani e-mail
-   - [ ] Bruno: forgot pro neznámý e-mail (`202`, žádný e-mail), forgot pro existující účet (e-mail v Mailpitu s odkazem na frontend), limit četnosti (jen jeden e-mail), reset s neplatným tokenem `400`, se slabým heslem `400`, úspěšný reset `204`, staré heslo `401`, nové heslo `200`, starý refresh token `401`, opakované použití tokenu `400`. Expirovaný token (`410`) ověřit ručně
-   - [ ] Ověření, commit
+   - [x] Migrace `V6`: tabulka `password_reset_token` (`id`, `user_id` FK `ON DELETE CASCADE`, `token_hash` unikátní, `expires_at`, `used_at`, `created_at`, index `(user_id, created_at)`), entita a repository
+   - [x] `.env`: `FRONTEND_PASSWORD_RESET_URL` (stránka frontendu pro zadání nového hesla) a `PASSWORD_RESET_TTL_MINUTES` (výchozí 30), doplnit do `.env.example`
+   - [x] `PasswordResetService` ve `services/` (token 256 bitů, uložen jako SHA-256 hash, nový token zneplatní starší nepoužité, limit jednou za minutu na uživatele, úklid expirovaných) a odeslání e-mailu přes `EmailSender` (událost po commitu, asynchronně, chyba SMTP se jen zaloguje)
+   - [x] `POST /api/auth/forgot-password` (`api/auth/forgotpassword`): tělo `email`, odpověď vždy `202` se stejným textem bez ohledu na to, jestli účet existuje; e-mail se pošle jen existujícímu uživateli s potvrzeným e-mailem a bez překročení limitu
+   - [x] `POST /api/auth/reset-password` (`api/auth/resetpassword`): tělo `token` a `newPassword` (pravidla síly jako při registraci), neplatný nebo už použitý token `400 INVALID_RESET_TOKEN`, expirovaný `410 RESET_TOKEN_EXPIRED`, úspěch `204`
+   - [x] Po úspěšném resetu: nové bcrypt heslo, token se označí jako použitý, ostatní tokeny uživatele se smažou a všechny refresh tokeny se zneplatní (`RefreshTokenService.revokeAll`). Reset uživatele nepřihlašuje
+   - [x] `SecurityConfig`: oba endpointy veřejné; v logu nesmí být token ani e-mail
+   - [x] Bruno: forgot pro neznámý e-mail (`202`, žádný e-mail), forgot pro existující účet (e-mail v Mailpitu s odkazem na frontend), limit četnosti (jen jeden e-mail), reset s neplatným tokenem `400`, se slabým heslem `400`, úspěšný reset `204`, staré heslo `401`, nové heslo `200`, starý refresh token `401`, opakované použití tokenu `400`. Expirovaný token (`410`) Bruno nepokryje (vyžaduje zásah do DB), ověřeno ručně
+   - [x] Ověření, commit
 
 12) Dodělávky: drobná doplnění API a konfigurace, která vyšla najevo po dokončení kroků 1 až 11. Odhlášení ze všech zařízení, detail odkazu, detail uživatele pro admina, ochrana proti duplicitním odkazům, přesměrování na stránku frontendu po potvrzení e-mailu a CORS pro povolené frontendy.
    - [ ] `POST /api/auth/logout-all` (`api/auth/logoutall`): přihlášený, bez těla, zneplatní všechny refresh tokeny uživatele (`RefreshTokenService.revokeAll`), `204`, bez tokenu `401`. Access token zůstává platný do expirace
@@ -295,6 +295,8 @@ Po implementaci každého kroku udělat commit do GIT.
 - Po resetu se zneplatní všechny refresh tokeny uživatele (kdo měl cizí relaci, je z ní odhlášen po vypršení access tokenu, max 5 minut). Samotný reset nevydává tokeny, uživatel se musí přihlásit novým heslem.
 - Odeslání e-mailu je asynchronní a až po commitu (`PasswordResetEmailEvent`), selhání SMTP se zaloguje jen jako id uživatele a typ chyby a odpověď `202` to neovlivní. Token se nikdy neloguje (log obsahuje cestu bez query a e-mail se do logu nedostane).
 - Pozor na únik tokenu: odkaz obsahuje token v query stringu, který se může objevit v historii prohlížeče a v hlavičce `Referer`. Stránka frontendu proto má token po načtení odstranit z adresy a nesmí načítat cizí skripty. Alternativou je token v části za `#`, kterou prohlížeč neposílá serveru.
+- Implementace kroku 11: balíčky `api/auth/forgotpassword` a `resetpassword`, logika tokenů v `PasswordResetService` (`services/`), e-maily v `EmailSender` (společná metoda `send`, takže potvrzení i reset sdílejí zpracování chyb). `markUsed` je jeden podmíněný `UPDATE` a token se tak spotřebuje nejvýš jednou.
+- Souběh a izolace transakcí: při prvním testu souběžných resetů jedním tokenem skončily všechny ostatní požadavky `500`. MariaDB 11.6 a novější má při `REPEATABLE READ` zapnutou „snapshot isolation" a podmíněný `UPDATE` řádku, který mezitím změnila jiná transakce, hlásí chybu „Record has changed since last read" místo 0 upravených řádků. Stejný problém měla i rotace refresh tokenů z kroku 7. Řešení je `spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED`. Po změně projde jeden požadavek a ostatní dostanou `400` (reset) resp. `401` (refresh). Čítač otevření odkazu zůstal správný (30 souběžných volání dalo 31).
 - Bezpečnostní omezení: bez omezení pokusů (plánované později) lze `forgot-password` zneužít k zahlcení cizí schránky, proto platí limit jednou za minutu na uživatele.
 
 ### Dodělávky (krok 12)
@@ -337,7 +339,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Chybový kód se předává přes atribut requestu, který nastaví `GlobalExceptionHandler` (a později i security handlery). Úroveň všech těchto řádků je INFO.
 
 ### Bruno
-- Spuštění z terminálu: `cd .bruno` a `npx @usebruno/cli run --env local` (spustí všechny requesty podle `seq`, vyžaduje běžící aplikaci, DB a Mailpit). Pokud jsou porty Mailpitu jiné než výchozí, přidat `--env-var mailpitUrl=http://localhost:<MAILPIT_UI_PORT>`. Stav k poslednímu kroku: 104 requestů, všechny projdou.
+- Spuštění z terminálu: `cd .bruno` a `npx @usebruno/cli run --env local` (spustí všechny requesty podle `seq`, vyžaduje běžící aplikaci, DB a Mailpit). Pokud jsou porty Mailpitu jiné než výchozí, přidat `--env-var mailpitUrl=http://localhost:<MAILPIT_UI_PORT>`. Stav k poslednímu kroku: 121 requestů, všechny projdou.
 - Kolekce ve složce `.bruno/` v kořeni projektu. Každý endpoint má request se skripty/testy (`assert`, `tests`). Prostředí `local` s `baseUrl`. Z loginu se tokeny ukládají do proměnných pro další requesty.
 - Každý krok doplní do kolekce své requesty, včetně negativních případů (401, 403, 404, 409, 400).
 

@@ -26,7 +26,7 @@ script:post-response {
   // the e-mail is sent asynchronously, so wait until it shows up in Mailpit
   let messageId = null;
   for (let i = 0; i < 20 && !messageId; i++) {
-    const found = await bru.sendRequest({ method: "GET", url: mailpit + "/api/v1/search?query=to:" + encodeURIComponent(email) });
+    const found = await bru.sendRequest({ method: "GET", url: mailpit + "/api/v1/search?query=" + encodeURIComponent("to:" + email + " subject:Confirm") });
     if (found.data.messages && found.data.messages.length > 0) {
       messageId = found.data.messages[0].ID;
     } else {

@@ -1,0 +1,32 @@
+meta {
+  name: reset: read the e-mail in Mailpit (stores resetToken)
+  type: http
+  seq: 307
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{resetEmail}}%20subject:Reset
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(700); // the e-mail is sent asynchronously
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: eq 1
+}
+
+tests {
+  test("e-mail links to the frontend page with a token", async function () {
+    const msg = res.getBody().messages[0];
+    expect(msg.Subject).to.equal("Reset your password");
+    const full = await bru.sendRequest({ method: "GET", url: bru.getEnvVar("mailpitUrl") + "/api/v1/message/" + msg.ID });
+    const match = /(http\S+)\?token=([A-Za-z0-9_-]+)/.exec(full.data.Text);
+    expect(match).to.not.equal(null);
+    expect(match[1]).to.equal("http://localhost:5173/reset-password");
+    bru.setVar("resetToken", match[2]);
+  });
+}

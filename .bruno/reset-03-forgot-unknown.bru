@@ -1,0 +1,19 @@
+meta {
+  name: reset: forgot-password for an unknown address is still 202
+  type: http
+  seq: 302
+}
+
+post {
+  url: {{baseUrl}}/api/auth/forgot-password
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "nobody-registered-with-this@example.com"}
+}
+
+assert {
+  res.status: eq 202
+}

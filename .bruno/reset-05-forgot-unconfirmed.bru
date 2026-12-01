@@ -1,0 +1,23 @@
+meta {
+  name: reset: forgot-password for an unconfirmed account is 202
+  type: http
+  seq: 304
+}
+
+post {
+  url: {{baseUrl}}/api/auth/forgot-password
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com"}
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("mailEmail2") });
+}
+
+assert {
+  res.status: eq 202
+}

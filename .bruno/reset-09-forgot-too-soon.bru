@@ -1,0 +1,23 @@
+meta {
+  name: reset: asking again right away is 202 but sends nothing
+  type: http
+  seq: 308
+}
+
+post {
+  url: {{baseUrl}}/api/auth/forgot-password
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com"}
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("resetEmail") });
+}
+
+assert {
+  res.status: eq 202
+}

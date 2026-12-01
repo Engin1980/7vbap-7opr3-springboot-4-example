@@ -1,0 +1,31 @@
+meta {
+  name: reset: register and confirm the e-mail (stores resetEmail)
+  type: http
+  seq: 300
+}
+
+post {
+  url: {{baseUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  bru.setVar("resetEmail", "reset-" + Date.now() + "@example.com");
+  req.setBody({ email: bru.getVar("resetEmail"), password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("verifyEmail", bru.getVar("resetEmail"));
+    await bru.runRequest("helper-confirm-email");
+  }
+}
