@@ -82,15 +82,15 @@ Postup implementace:
    - [x] Bruno: register, login, uložení tokenu, chráněný request bez tokenu `401`, jako USER `403`
    - [x] Ověření, commit
 7) Přidání access+refresh tokenu. Nastavení v .env souboru. Endpoint pro nový access token; rotovat zároveň i refresh token. Ukládat refresh token do db a při žádosti o nový access validovat správnost uživatele.
-   - [ ] `.env`: `JWT_REFRESH_TTL_DAYS` (+ `.env.example`); `JWT_SECRET` a `JWT_ACCESS_TTL_MINUTES` už existují od kroku 6
-   - [ ] Migrace `refresh_token`, entita a repository (ukládá se hash tokenu)
-   - [ ] Login vrací access + refresh token
-   - [ ] `POST /api/auth/refresh`: validace podpisu, expirace, záznamu v DB a uživatele; rotace refresh tokenu
-   - [ ] Detekce znovupoužití zneplatněného tokenu (zneplatnění všech tokenů uživatele)
-   - [ ] `POST /api/auth/logout`
-   - [ ] JWT filtr akceptuje jen access token (rozlišení typu tokenu)
-   - [ ] Bruno: login, refresh, opakované použití starého refresh tokenu `401`, logout
-   - [ ] Ověření, commit
+   - [x] `.env`: `JWT_REFRESH_TTL_DAYS` (+ `.env.example`); `JWT_SECRET` a `JWT_ACCESS_TTL_MINUTES` už existují od kroku 6
+   - [x] Migrace `refresh_token`, entita a repository (ukládá se hash tokenu)
+   - [x] Login vrací access + refresh token
+   - [x] `POST /api/auth/refresh`: validace podpisu, expirace, záznamu v DB a uživatele; rotace refresh tokenu
+   - [x] Detekce znovupoužití zneplatněného tokenu (zneplatnění všech tokenů uživatele)
+   - [x] `POST /api/auth/logout`
+   - [x] JWT filtr akceptuje jen access token (rozlišení typu tokenu)
+   - [x] Bruno: login, refresh, opakované použití starého refresh tokenu `401`, logout
+   - [x] Ověření, commit
 8) přidat end pointy a vůbec všechno, co se týká oblíbených odkazů, každý uživatel může přidat i editovat, smazat a nebo otevřít oblíbený odkaz. Otevřením oblíbeného odkazu se myslí pouze navýšení čítače otevření o 1.
    - [ ] Migrace `favorite_link` (FK na `app_user`, index na `user_id`), entita a repository
    - [ ] `POST /api/links` (validace titulku a URL)
@@ -186,6 +186,10 @@ Po implementaci každého kroku udělat commit do GIT.
 - Login při neznámém e-mailu srovnává s fiktivním hashem, aby se odpověď nelišila časem.
 - Krok 6: login vrací jeden token, ověřuje se filtrem v `Authorization: Bearer ...`. V kroku 7 se nahradí dvojicí access + refresh.
 - Krok 7: access token je krátký (výchozí 15 min), refresh dlouhý (výchozí 7 dní). Obojí v `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`.
+- Implementace kroku 7: refresh token je JWT s `token_type=refresh` a `jti`, access token má `token_type=access`. Filtr přijímá jen access token, `/refresh` jen refresh token. V tabulce `refresh_token` je SHA-256 hash tokenu. Logika je v `RefreshTokenService` (`services/`), pravidla rotace v `AuthRefreshUseCase`.
+- Refresh: `POST /api/auth/refresh` s `{ "refreshToken": "..." }`. Chyby: `401 INVALID_REFRESH_TOKEN` (neplatný podpis, expirovaný, neznámý, špatný typ nebo smazaný uživatel) a `401 REFRESH_TOKEN_REUSED` (už použitý nebo odhlášený token, zneplatní všechny refresh tokeny uživatele). Zneplatnění tokenu je atomické (`UPDATE ... WHERE revoked = false`), takže dva souběžné refreshe stejným tokenem neprojdou oba.
+- Logout: `POST /api/auth/logout` s access tokenem a `{ "refreshToken": "..." }`, vrací `204`. Neznámý token nebo token jiného uživatele tiše ignoruje. Access token zůstává platný do expirace (je stateless).
+- Expirované tokeny uživatele se mažou při vydání nového refresh tokenu.
 - Refresh rotuje: starý token se označí jako `revoked`, vydá se nový. Použití už revokovaného tokenu je podezřelé a zneplatní všechny refresh tokeny uživatele.
 - Při refreshu se ověří podpis, expirace, existence tokenu v DB a že uživatel stále existuje.
 - Neúspěšné přihlášení vrací obecnou chybu `401` bez rozlišení „špatný email" a „špatné heslo".

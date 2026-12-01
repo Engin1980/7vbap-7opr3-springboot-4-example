@@ -1,0 +1,38 @@
+meta {
+  name: auth refresh (rotates refresh token)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "placeholder"
+  }
+}
+
+script:pre-request {
+  bru.setVar("usedRefreshToken", bru.getVar("userRefreshToken"));
+  req.setBody({ refreshToken: bru.getVar("userRefreshToken") });
+}
+
+assert {
+  res.status: eq 200
+  res.body.tokenType: eq Bearer
+}
+
+tests {
+  test("refresh token was rotated", function () {
+    expect(res.getBody().refreshToken).to.not.equal(bru.getVar("usedRefreshToken"));
+  });
+}
+
+script:post-response {
+  bru.setVar("userToken", res.body.accessToken);
+  bru.setVar("userRefreshToken", res.body.refreshToken);
+}

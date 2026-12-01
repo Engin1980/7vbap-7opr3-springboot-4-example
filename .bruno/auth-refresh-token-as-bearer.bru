@@ -1,0 +1,19 @@
+meta {
+  name: refresh token used as access token 401
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userRefreshToken}}
+}
+
+assert {
+  res.status: eq 401
+}

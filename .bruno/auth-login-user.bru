@@ -24,8 +24,10 @@ script:pre-request {
 assert {
   res.status: eq 200
   res.body.user.role: eq USER
+  res.body.refreshToken: isString
 }
 
 script:post-response {
   bru.setVar("userToken", res.body.accessToken);
+  bru.setVar("userRefreshToken", res.body.refreshToken);
 }

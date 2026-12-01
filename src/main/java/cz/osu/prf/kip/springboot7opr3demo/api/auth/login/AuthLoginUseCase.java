@@ -11,6 +11,7 @@ import cz.osu.prf.kip.springboot7opr3demo.common.error.UnauthorizedException;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUser;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUserRepository;
 import cz.osu.prf.kip.springboot7opr3demo.services.JwtService;
+import cz.osu.prf.kip.springboot7opr3demo.services.RefreshTokenService;
 
 @Service
 public class AuthLoginUseCase {
@@ -18,17 +19,20 @@ public class AuthLoginUseCase {
   private final AppUserRepository repository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
+  private final RefreshTokenService refreshTokenService;
   /** Compared against when the user does not exist, so both failure paths take similar time. */
   private final String dummyHash;
 
-  public AuthLoginUseCase(AppUserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+  public AuthLoginUseCase(AppUserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService,
+      RefreshTokenService refreshTokenService) {
     this.repository = repository;
     this.passwordEncoder = passwordEncoder;
     this.jwtService = jwtService;
+    this.refreshTokenService = refreshTokenService;
     this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public AuthLoginResponse processLogin(AuthLoginRequest request) {
     String email = request.email().trim().toLowerCase(Locale.ROOT);
     Optional<AppUser> found = repository.findByEmail(email);
@@ -41,6 +45,9 @@ public class AuthLoginUseCase {
       throw new UnauthorizedException("INVALID_CREDENTIALS", "Invalid e-mail or password");
     }
     AppUser user = found.get();
-    return AuthLoginResponse.of(jwtService.createAccessToken(user), jwtService.getAccessTtlSeconds(), user);
+    return AuthLoginResponse.of(
+        jwtService.createAccessToken(user), jwtService.getAccessTtlSeconds(),
+        refreshTokenService.issue(user), jwtService.getRefreshTtlSeconds(),
+        user);
   }
 }

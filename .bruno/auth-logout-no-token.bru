@@ -1,0 +1,21 @@
+meta {
+  name: auth logout without access token 401
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "whatever"
+  }
+}
+
+assert {
+  res.status: eq 401
+}

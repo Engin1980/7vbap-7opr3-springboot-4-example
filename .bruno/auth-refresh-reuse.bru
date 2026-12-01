@@ -1,0 +1,26 @@
+meta {
+  name: auth refresh reuse of old token 401
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "placeholder"
+  }
+}
+
+script:pre-request {
+  req.setBody({ refreshToken: bru.getVar("usedRefreshToken") });
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq REFRESH_TOKEN_REUSED
+}

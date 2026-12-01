@@ -1,0 +1,25 @@
+meta {
+  name: auth refresh after logout 401
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "placeholder"
+  }
+}
+
+script:pre-request {
+  req.setBody({ refreshToken: bru.getVar("userRefreshToken") });
+}
+
+assert {
+  res.status: eq 401
+}

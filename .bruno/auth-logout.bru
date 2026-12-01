@@ -1,0 +1,29 @@
+meta {
+  name: auth logout 204
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: json
+  auth: bearer
+}
+
+body:json {
+  {
+    "refreshToken": "placeholder"
+  }
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+script:pre-request {
+  req.setBody({ refreshToken: bru.getVar("userRefreshToken") });
+}
+
+assert {
+  res.status: eq 204
+}
