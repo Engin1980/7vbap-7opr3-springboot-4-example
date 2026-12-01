@@ -59,7 +59,18 @@ Postup implementace:
    - [x] Index na sloupec použitý pro řazení/hledání (migrace)
    - [x] Bruno requesty (stránky, neplatný `size`, neplatné `sort`)
    - [x] Ověření, commit
-5) Přidání zabezpečení: registrace uživatele s hashem přes b-crypt, přihlášení přes heslo + vracení jednoduchého jednoho tokenu + správné ověření při dalších požadavcích.
+5) Logování: nastavení logování do konfigurace (konzole + rotační soubor ve složce `./.logs`) a logování requestů a response (včetně chyb) přes `HandlerInterceptor` a `OncePerRequestFilter`. Logovat jen endpointy `/api/**`, `/health*`, `/swagger-ui.html` a `/v3/api-docs/**`. Logovat jen metodu, cestu, status, čas zpracování, případně chybový kód. Nepřidávat do logu žádné citlivé informace (hesla, tokeny, emaily). Logovat na úrovni INFO.
+   - [ ] `application.properties`: logování na konzoli i do souboru `./.logs/app.log`, rotace podle velikosti a dne, omezená historie a celková velikost; formát záznamu logu
+   - [ ] Složka `.logs/` v `.gitignore`; cesta souboru přepsatelná přes `.env` (`LOG_FILE`), doplnit do `.env.example`
+   - [ ] Úroveň INFO (`logging.level.root=INFO`) a vlastní formát řádku (čas, úroveň, logger, zpráva)
+   - [ ] `RequestLoggingInterceptor` (příchozí request: metoda a cesta, uloží čas začátku)
+   - [ ] `ResponseLoggingFilter` (`OncePerRequestFilter`, nejvyšší priorita, aby zachytil i chyby ze Security: metoda, cesta, status, čas zpracování v ms, chybový kód)
+   - [ ] Logovat jen cesty `/api/**`, `/health*`, `/swagger-ui.html`, `/v3/api-docs/**`
+   - [ ] Chybový kód předává `GlobalExceptionHandler` přes atribut requestu (`ApiError.code`)
+   - [ ] Do logu nejdou hesla, tokeny, e-maily, query string ani těla requestů/response
+   - [ ] Bruno: ověřit v `./.logs/app.log` řádky pro `/health`, úspěšný i chybový request a kontrola, že soubor neobsahuje e-mail ani token
+   - [ ] Ověření, commit
+6) Přidání zabezpečení: registrace uživatele s hashem přes b-crypt, přihlášení přes heslo + vracení jednoduchého jednoho tokenu + správné ověření při dalších požadavcích.
    - [ ] Závislosti Spring Security a JWT knihovna
    - [ ] `BCryptPasswordEncoder`; hash hesla v `AppUser`
    - [ ] `POST /api/auth/register` (validace e-mailu a síly hesla, role `USER`)
@@ -70,7 +81,7 @@ Postup implementace:
    - [ ] Swagger s podporou Bearer autorizace
    - [ ] Bruno: register, login, uložení tokenu, chráněný request bez tokenu `401`, jako USER `403`
    - [ ] Ověření, commit
-6) Přidání access+refresh tokenu. Nastavení v .env souboru. Endpoint pro nový access token; rotovat zároveň i refresh token. Ukládat refresh token do db a při žádosti o nový access validovat správnost uživatele.
+7) Přidání access+refresh tokenu. Nastavení v .env souboru. Endpoint pro nový access token; rotovat zároveň i refresh token. Ukládat refresh token do db a při žádosti o nový access validovat správnost uživatele.
    - [ ] `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS` (+ `.env.example`)
    - [ ] Migrace `refresh_token`, entita a repository (ukládá se hash tokenu)
    - [ ] Login vrací access + refresh token
@@ -80,7 +91,7 @@ Postup implementace:
    - [ ] JWT filtr akceptuje jen access token (rozlišení typu tokenu)
    - [ ] Bruno: login, refresh, opakované použití starého refresh tokenu `401`, logout
    - [ ] Ověření, commit
-7) přidat end pointy a vůbec všechno, co se týká oblíbených odkazů, každý uživatel může přidat i editovat, smazat a nebo otevřít oblíbený odkaz. Otevřením oblíbeného odkazu se myslí pouze navýšení čítače otevření o 1.
+8) přidat end pointy a vůbec všechno, co se týká oblíbených odkazů, každý uživatel může přidat i editovat, smazat a nebo otevřít oblíbený odkaz. Otevřením oblíbeného odkazu se myslí pouze navýšení čítače otevření o 1.
    - [ ] Migrace `favorite_link` (FK na `app_user`, index na `user_id`), entita a repository
    - [ ] `POST /api/links` (validace titulku a URL)
    - [ ] `GET /api/links` stránkovaně + hledání `query` (contains v titulku i URL najednou)
@@ -90,7 +101,7 @@ Postup implementace:
    - [ ] Bruno requesty včetně vlastnictví (druhý uživatel) a hledání
    - [ ] Ověření, commit
 
-8) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
+9) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
    - [ ] Mailpit v `docker-compose.yml`; SMTP proměnné v `.env` a `.env.example`
    - [ ] Závislost `spring-boot-starter-mail`, konfigurace z `.env`
    - [ ] Migrace: `app_user.email_verified`, tabulka `email_verification_token`
@@ -135,22 +146,22 @@ Po implementaci každého kroku udělat commit do GIT.
 |---|---|---|---|
 | 1 | `GET /health` | stav aplikace | veřejný |
 | 2 | `GET /health-db` | `{ "connected": true, "responseTimeMs": 12 }` | veřejný |
-| 3-4 | `POST /api/admin/users` | vytvoření uživatele (zatím bez hesla) | admin od kroku 5 |
-| 3-4 | `GET /api/admin/users?page&size&query` | stránkovaný výpis uživatelů | admin od kroku 5 |
-| 5 | `POST /api/auth/register` | registrace, bcrypt hash | veřejný |
-| 5-6 | `POST /api/auth/login` | přihlášení | veřejný |
-| 6 | `POST /api/auth/refresh` | nový access token + rotace refresh tokenu | veřejný (refresh token v těle) |
-| 6 | `POST /api/auth/logout` | zneplatnění refresh tokenu | přihlášený |
-| 7 | `POST /api/links` | přidání odkazu | přihlášený (vlastní) |
-| 7 | `GET /api/links?page&size&query` | vlastní odkazy, hledání „contains" v titulku i URL najednou | přihlášený |
-| 7 | `PUT /api/links/{id}` | úprava odkazu | vlastník |
-| 7 | `DELETE /api/links/{id}` | smazání odkazu | vlastník |
-| 7 | `POST /api/links/{id}/open` | zvýší `clickCount` o 1 (nic jiného) | vlastník |
-| 7 | `GET /api/admin/users/{userId}/links?page&size&query` | odkazy konkrétního uživatele | admin |
-| 7 | `GET /api/admin/links?page&size&query` | odkazy všech uživatelů | admin |
-| 8 | `POST /api/auth/verify-email` | potvrzení e-mailu, tělo `{ "token": "..." }` | veřejný |
-| 8 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže) | veřejný |
-| 8 | `POST /api/auth/resend-verification` | znovu odešle potvrzovací e-mail, tělo `{ "email": "..." }` | veřejný |
+| 3-4 | `POST /api/admin/users` | vytvoření uživatele (zatím bez hesla) | admin od kroku 6 |
+| 3-4 | `GET /api/admin/users?page&size&query` | stránkovaný výpis uživatelů | admin od kroku 6 |
+| 6 | `POST /api/auth/register` | registrace, bcrypt hash | veřejný |
+| 6-7 | `POST /api/auth/login` | přihlášení | veřejný |
+| 7 | `POST /api/auth/refresh` | nový access token + rotace refresh tokenu | veřejný (refresh token v těle) |
+| 7 | `POST /api/auth/logout` | zneplatnění refresh tokenu | přihlášený |
+| 8 | `POST /api/links` | přidání odkazu | přihlášený (vlastní) |
+| 8 | `GET /api/links?page&size&query` | vlastní odkazy, hledání „contains" v titulku i URL najednou | přihlášený |
+| 8 | `PUT /api/links/{id}` | úprava odkazu | vlastník |
+| 8 | `DELETE /api/links/{id}` | smazání odkazu | vlastník |
+| 8 | `POST /api/links/{id}/open` | zvýší `clickCount` o 1 (nic jiného) | vlastník |
+| 8 | `GET /api/admin/users/{userId}/links?page&size&query` | odkazy konkrétního uživatele | admin |
+| 8 | `GET /api/admin/links?page&size&query` | odkazy všech uživatelů | admin |
+| 9 | `POST /api/auth/verify-email` | potvrzení e-mailu, tělo `{ "token": "..." }` | veřejný |
+| 9 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže) | veřejný |
+| 9 | `POST /api/auth/resend-verification` | znovu odešle potvrzovací e-mail, tělo `{ "email": "..." }` | veřejný |
 
 - Admin má oddělené `/api/admin/*` endpointy s vlastními controllery a use cases. Běžné `/api/links/*` vždy pracují jen s odkazy přihlášeného uživatele, i pro admina.
 - Cizí odkaz (jiný vlastník) vrací `404`, aby se nepotvrzovala jeho existence.
@@ -162,20 +173,20 @@ Po implementaci každého kroku udělat commit do GIT.
 - `app_user`: `id`, `email` (unique), `password_hash`, `role`, `created_at`.
 - `favorite_link`: `id`, `user_id` (FK), `title`, `url`, `click_count` (výchozí 0), `created_at`, `updated_at`.
 - `refresh_token`: `id`, `user_id` (FK), `token_hash` (ukládá se hash tokenu, ne token), `expires_at`, `revoked`, `created_at`.
-- Krok 8: `app_user` dostane `email_verified` (boolean, výchozí `false`). Nová tabulka `email_verification_token`: `id`, `user_id` (FK), `token_hash`, `expires_at`, `used_at`, `created_at`. Migrace nastaví `email_verified = true` stávajícím uživatelům a seedovaný admin je ověřený vždy.
+- Krok 9: `app_user` dostane `email_verified` (boolean, výchozí `false`). Nová tabulka `email_verification_token`: `id`, `user_id` (FK), `token_hash`, `expires_at`, `used_at`, `created_at`. Migrace nastaví `email_verified = true` stávajícím uživatelům a seedovaný admin je ověřený vždy.
 - Schéma spravuje výhradně Flyway (`ddl-auto=validate`). Vypnout `open-in-view`.
 - Od kroku 3 aplikace při startu spouští Flyway, takže databáze musí běžet (`docker compose up -d`), jinak start selže. `/health-db` pak hlásí `503` jen při výpadku za běhu. `contextLoads` test také potřebuje běžící DB.
 - E-mail se ukládá trimnutý a malými písmeny.
-- V kroku 3 je `password_hash` prázdný řetězec, takže sloupec je `NOT NULL`. V kroku 5 se doplní skutečný hash.
+- V kroku 3 je `password_hash` prázdný řetězec, takže sloupec je `NOT NULL`. V kroku 6 se doplní skutečný hash.
 
-### Zabezpečení (kroky 5 a 6)
-- Krok 5: login vrací jeden token, ověřuje se filtrem v `Authorization: Bearer ...`. V kroku 6 se nahradí dvojicí access + refresh.
-- Krok 6: access token je krátký (výchozí 15 min), refresh dlouhý (výchozí 7 dní). Obojí v `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`.
+### Zabezpečení (kroky 6 a 7)
+- Krok 6: login vrací jeden token, ověřuje se filtrem v `Authorization: Bearer ...`. V kroku 7 se nahradí dvojicí access + refresh.
+- Krok 7: access token je krátký (výchozí 15 min), refresh dlouhý (výchozí 7 dní). Obojí v `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`.
 - Refresh rotuje: starý token se označí jako `revoked`, vydá se nový. Použití už revokovaného tokenu je podezřelé a zneplatní všechny refresh tokeny uživatele.
 - Při refreshu se ověří podpis, expirace, existence tokenu v DB a že uživatel stále existuje.
 - Neúspěšné přihlášení vrací obecnou chybu `401` bez rozlišení „špatný email" a „špatné heslo".
 
-### Potvrzení e-mailu (krok 8)
+### Potvrzení e-mailu (krok 9)
 - Registrace uloží uživatele s `email_verified = false`, vygeneruje náhodný token (min. 32 B, kryptograficky silný), uloží jeho hash a pošle e-mail s odkazem `${APP_BASE_URL}/api/auth/verify-email?token=...`. Platnost tokenu výchozí 24 h (`EMAIL_VERIFICATION_TTL_HOURS`).
 - Přihlášení neověřeného uživatele vrací `403` s kódem `EMAIL_NOT_VERIFIED`. Refresh a ostatní chráněné endpointy ho také nepustí.
 - Potvrzení: token je jednorázový. Neplatný nebo neexistující token `400` (`INVALID_VERIFICATION_TOKEN`), expirovaný `410` (`VERIFICATION_TOKEN_EXPIRED`), opakované potvrzení už ověřeného účtu je idempotentní `200`.
@@ -191,10 +202,18 @@ Po implementaci každého kroku udělat commit do GIT.
 
 ### Konfigurace a prostředí
 - `application.properties` čte proměnné přes `${DB_URL}` apod. Spring Boot načítá `.env` přes `spring.config.import=optional:file:.env[.properties]`.
-- Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 8 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
-- Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 8 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
-- Proměnné: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-- Krok 8: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
+- Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 9 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
+- Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 9 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
+- Proměnné: `LOG_FILE` (volitelná, výchozí `./.logs/app.log`), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- Krok 9: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
+
+### Logování (krok 5)
+- Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (např. `max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`, `file-name-pattern=./.logs/app.%d{yyyy-MM-dd}.%i.log.gz`). Složka `.logs/` je v `.gitignore`.
+- Rozdělení práce: `RequestLoggingInterceptor` (`HandlerInterceptor`, registrovaný přes `WebMvcConfigurer`) loguje příchozí request a značí začátek zpracování. `ResponseLoggingFilter` (`OncePerRequestFilter` s nejvyšší prioritou, před Spring Security) loguje výsledek: metoda, cesta, status, čas v ms a případně chybový kód. Filtr vidí i odpovědi, které interceptor nezachytí (neexistující cesta `404`, `401`/`403` ze Security).
+- Logují se jen cesty `/api/**`, `/health*`, `/swagger-ui.html` a `/v3/api-docs/**`. Ostatní (např. statické soubory Swagger UI) se nelogují.
+- Příklad řádku: `GET /api/admin/users -> 200 (12 ms)` a `POST /api/admin/users -> 409 (8 ms) code=EMAIL_ALREADY_EXISTS`.
+- Citlivé údaje se nelogují nikdy: žádná hesla, tokeny, e-maily, hlavičky `Authorization`, query string ani těla requestů a response. Z cesty se tedy bere jen `getRequestURI()` bez query. Pozor na cesty obsahující identifikátory: mohou být jen číselné ID, nikdy e-mail.
+- Chybový kód se předává přes atribut requestu, který nastaví `GlobalExceptionHandler` (a později i security handlery). Úroveň všech těchto řádků je INFO.
 
 ### Bruno
 - Kolekce ve složce `.bruno/` v kořeni projektu. Každý endpoint má request se skripty/testy (`assert`, `tests`). Prostředí `local` s `baseUrl`. Z loginu se tokeny ukládají do proměnných pro další requesty.
@@ -204,7 +223,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Plán testy výslovně nevyžaduje. Ověřování jede přes Bruno. Doplním jen minimální testy tam, kde jsou levné (např. kontext se načte), a jednotkové testy use casů jen když o ně požádáš.
 
 ### Postup a commity
-- Každý z 8 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
+- Každý z 9 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
 
 
 
