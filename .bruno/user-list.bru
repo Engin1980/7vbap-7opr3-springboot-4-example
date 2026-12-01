@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/admin/users
+  url: {{baseUrl}}/api/admin/users?page=0&size=5&sort=createdAt,desc
   body: none
   auth: none
 }
@@ -15,8 +15,17 @@ assert {
 }
 
 tests {
-  test("contains created user", function () {
-    const emails = res.getBody().map(u => u.email);
-    expect(emails).to.include(bru.getVar("createdEmail"));
+  test("paged response shape", function () {
+    const b = res.getBody();
+    expect(b.content).to.be.an("array");
+    expect(b.content.length).to.be.at.most(5);
+    expect(b.page).to.equal(0);
+    expect(b.size).to.equal(5);
+    expect(b.totalElements).to.be.a("number");
+    expect(b.totalPages).to.be.a("number");
+  });
+  test("newest user is first", function () {
+    const emails = res.getBody().content.map(u => u.email);
+    expect(emails[0]).to.equal(bru.getVar("createdEmail"));
   });
 }

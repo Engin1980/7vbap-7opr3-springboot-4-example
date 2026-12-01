@@ -1,0 +1,16 @@
+meta {
+  name: user list invalid sort 400
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users?sort=passwordHash,asc
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq VALIDATION_ERROR
+}

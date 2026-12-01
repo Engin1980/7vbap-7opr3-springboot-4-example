@@ -53,12 +53,12 @@ Postup implementace:
    - [x] Bruno requesty včetně chyb `400` a `409`
    - [x] Ověření, commit
 4) Přidání stránkování při získávání všech uživatelů, vhodná implmeentace dotazu do DB.
-   - [ ] Parametry `page`, `size`, `sort` s limity (výchozí 20, max 100) a whitelistem řazení
-   - [ ] Repository dotaz přes `Pageable` (`Page<AppUser>` nebo projekce, bez načítání všeho do paměti)
-   - [ ] Jednotná stránkovaná odpověď `{ content, page, size, totalElements, totalPages }`
-   - [ ] Index na sloupec použitý pro řazení/hledání (migrace)
-   - [ ] Bruno requesty (stránky, neplatný `size`, neplatné `sort`)
-   - [ ] Ověření, commit
+   - [x] Parametry `page`, `size`, `sort` s limity (výchozí 20, max 100) a whitelistem řazení
+   - [x] Repository dotaz přes `Pageable` (`Page<AppUser>` nebo projekce, bez načítání všeho do paměti)
+   - [x] Jednotná stránkovaná odpověď `{ content, page, size, totalElements, totalPages }`
+   - [x] Index na sloupec použitý pro řazení/hledání (migrace)
+   - [x] Bruno requesty (stránky, neplatný `size`, neplatné `sort`)
+   - [x] Ověření, commit
 5) Přidání zabezpečení: registrace uživatele s hashem přes b-crypt, přihlášení přes heslo + vracení jednoduchého jednoho tokenu + správné ověření při dalších požadavcích.
    - [ ] Závislosti Spring Security a JWT knihovna
    - [ ] `BCryptPasswordEncoder`; hash hesla v `AppUser`
@@ -155,6 +155,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Admin má oddělené `/api/admin/*` endpointy s vlastními controllery a use cases. Běžné `/api/links/*` vždy pracují jen s odkazy přihlášeného uživatele, i pro admina.
 - Cizí odkaz (jiný vlastník) vrací `404`, aby se nepotvrzovala jeho existence.
 - Hledání: jeden parametr `query`, SQL `LIKE %query%` nad `title` OR `url` (case-insensitive, escapování `%` a `_`). Bez `query` vrací vše.
+- Seznam uživatelů (krok 4) má i filtr `query` (contains v e-mailu, case-insensitive, `%`, `_` a `!` se escapují) a řazení `sort=pole[,asc|desc]` s whitelistem `id, email, role, createdAt`. Při řazení se přidává `id` jako tie-breaker, aby stránky byly stabilní. Obecný wrapper je `common/paging/PageResponse`.
 - Stránkování: `page` od 0, `size` výchozí 20 a maximum 100, řazení whitelistem polí. Odpověď `{ content, page, size, totalElements, totalPages }`.
 
 ### Datový model

@@ -1,0 +1,23 @@
+meta {
+  name: user list search
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users?query=bruno-
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only matching users", function () {
+    const content = res.getBody().content;
+    expect(content.length).to.be.greaterThan(0);
+    content.forEach(u => expect(u.email).to.include("bruno-"));
+  });
+}
