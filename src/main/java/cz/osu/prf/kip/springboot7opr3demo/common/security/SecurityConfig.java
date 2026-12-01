@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -24,6 +26,18 @@ import cz.osu.prf.kip.springboot7opr3demo.services.JwtService;
 
 @Configuration
 public class SecurityConfig {
+
+  /**
+   * Users are authenticated by the JWT filter, not by Spring Security's username/password login. Having no
+   * UserDetailsService bean would make Spring Boot create a default user and print its generated password
+   * into the log, so this one is defined on purpose and never finds anybody.
+   */
+  @Bean
+  UserDetailsService noUserDetailsService() {
+    return username -> {
+      throw new UsernameNotFoundException("Username/password login through Spring Security is not used");
+    };
+  }
 
   @Bean
   PasswordEncoder passwordEncoder() {

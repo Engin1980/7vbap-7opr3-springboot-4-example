@@ -1,0 +1,29 @@
+# Build output and local state never go into the image
+target/
+.logs/
+.git/
+.gitignore
+.gitattributes
+
+# Secrets: configuration reaches the container only through docker-compose.yml, never inside the image
+.env
+.env.*
+
+# Not needed to build the application
+.bruno/
+docs/
+HELP.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.factorypath

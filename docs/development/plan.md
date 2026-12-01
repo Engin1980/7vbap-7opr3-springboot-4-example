@@ -152,14 +152,14 @@ Postup implementace:
    - [x] Ověření, commit
 
 13) Kontejner pro backend: samotná aplikace poběží jako kontejner definovaný v `docker-compose.yml` vedle MariaDB a Mailpitu. Platí obecné pravidlo, že kontejnery se tvoří jen přes `docker-compose.yml`.
-   - [ ] `Dockerfile` (vícestupňový): build stage s JDK 25 a Maven wrapperem (`./mvnw -DskipTests package`, testy potřebují DB), runtime stage jen s JRE 25, aplikace jako nepřivilegovaný uživatel, `-XX:MaxRAMPercentage`, vrstvy cache pro závislosti
-   - [ ] `.dockerignore` (`target/`, `.git/`, `.env`, `.logs/`, `.bruno/`, `docs/`, IDE soubory), `.env` se do image nikdy nekopíruje
-   - [ ] Služba `backend` v `docker-compose.yml`: `build: .`, `depends_on` s podmínkou `service_healthy` (MariaDB, Mailpit), `env_file: .env` a `environment` přepisující adresy pro síť compose (`DB_HOST=mariadb`, `DB_PORT=3306`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`), port `${APP_PORT:-8080}:8080`, `restart: unless-stopped`
-   - [ ] Healthcheck kontejneru přes `GET /health` (v image je `wget` nebo `curl`) a `start_period` pro Flyway migrace
-   - [ ] Logy do volume (`./.logs` na hostu, `LOG_FILE` uvnitř kontejneru), aplikace loguje i na konzoli (`docker compose logs backend`)
-   - [ ] `.env.example`: `APP_PORT`; v komentáři vysvětlit, že `DB_PORT` a `SMTP_PORT` jsou porty na hostu a kontejner si v síti compose přepisuje na vnitřní
-   - [ ] Ověření: `docker compose up -d --build`, `GET /health`, `GET /health-db`, Swagger UI, e-mail s odkazem v Mailpitu a celá Bruno kolekce proti kontejneru
-   - [ ] Ověření, commit
+   - [x] `Dockerfile` (vícestupňový): build stage s JDK 25 a Maven wrapperem (`./mvnw -DskipTests package`, testy potřebují DB), runtime stage jen s JRE 25, aplikace jako nepřivilegovaný uživatel, `-XX:MaxRAMPercentage`, vrstvy cache pro závislosti
+   - [x] `.dockerignore` (`target/`, `.git/`, `.env`, `.logs/`, `.bruno/`, `docs/`, IDE soubory), `.env` se do image nikdy nekopíruje
+   - [x] Služba `backend` v `docker-compose.yml`: `build: .`, `depends_on` s podmínkou `service_healthy` (MariaDB, Mailpit), seznam proměnných v `environment` (hodnoty z `.env`, nepovinné s výchozími hodnotami, povinné `DB_*` a `JWT_SECRET` s chybou při startu, pokud chybí) a přepsané adresy pro síť compose (`DB_HOST=mariadb`, `DB_PORT=3306`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`). `env_file` se nepoužívá, aby se do kontejneru nedostalo `DB_ROOT_PASSWORD`, port `${APP_PORT:-8080}:8080`, `restart: unless-stopped`
+   - [x] Healthcheck kontejneru přes `GET /health` (v image je `wget` nebo `curl`) a `start_period` pro Flyway migrace
+   - [x] Logy do volume (`./.logs` na hostu, `LOG_FILE` uvnitř kontejneru), aplikace loguje i na konzoli (`docker compose logs backend`)
+   - [x] `.env.example`: `APP_PORT`; v komentáři vysvětlit, že `DB_PORT` a `SMTP_PORT` jsou porty na hostu a kontejner si v síti compose přepisuje na vnitřní
+   - [x] Ověření: `docker compose up -d --build`, `GET /health`, `GET /health-db`, Swagger UI, e-mail s odkazem v Mailpitu a celá Bruno kolekce proti kontejneru
+   - [x] Ověření, commit
 
 Po implementaci každého kroku udělat commit do GIT.
 
@@ -314,10 +314,13 @@ Po implementaci každého kroku udělat commit do GIT.
 ### Kontejner backendu (krok 13)
 - Image se staví z `Dockerfile` v kořeni projektu a služba `backend` je v `docker-compose.yml`. Jiný způsob spouštění kontejnerů se nepoužívá.
 - Build probíhá uvnitř Dockeru (vícestupňový), aby vývojář nepotřeboval lokální JDK. Testy se v image nespouští (potřebují databázi), spouštějí se zvlášť přes `./mvnw verify`.
-- Hodnoty z `.env` dostane kontejner přes `env_file`. Soubor `.env` se do image nekopíruje (patří do `.dockerignore`), takže v něm nejsou žádná tajemství. `spring.config.import=optional:file:.env` proto v kontejneru nic nenajde a vše se čte z proměnných prostředí.
+- Hodnoty z `.env` dostane kontejner přes výčet proměnných v `environment` (compose je do něj dosadí z `.env`), ne přes `env_file`. Výčet je záměrný: kontejner nedostane `DB_ROOT_PASSWORD` ani nic jiného, co nepotřebuje. U nepovinných proměnných jsou ve výčtu stejné výchozí hodnoty jako v `application.properties`, protože prázdná proměnná prostředí přebije výchozí hodnotu z placeholderu (`${X:výchozí}`) a aplikace by dostala prázdný řetězec. Soubor `.env` se do image nekopíruje (patří do `.dockerignore`), takže v image nejsou žádná tajemství. `spring.config.import=optional:file:.env` proto v kontejneru nic nenajde a vše se čte z proměnných prostředí. Při přidání nové proměnné do `.env` je nutné ji přidat i do výčtu v `docker-compose.yml`.
 - Pozor na porty: `DB_PORT` a `SMTP_PORT` v `.env` jsou porty na hostu. Uvnitř sítě compose se služby oslovují jménem a vnitřním portem, proto `environment` u služby `backend` nastaví `DB_HOST=mariadb`, `DB_PORT=3306`, `SMTP_HOST=mailpit`, `SMTP_PORT=1025`. `environment` má přednost před `env_file`.
 - Lokálně spuštěná aplikace (IDE, `./mvnw spring-boot:run`) a kontejner `backend` používají stejný port `8080`, nemohou běžet současně. Pro vývoj stačí zastavit kontejner (`docker compose stop backend`).
-- Kontejner běží pod nepřivilegovaným uživatelem a nemá zapisovatelné nic kromě složky s logy.
+- Kontejner běží pod nepřivilegovaným uživatelem `app` (uid 10001) a nemá zapisovatelné nic kromě složky s logy. Složka `./.logs` je připojená z hostitele. Na Linuxu musí být zapisovatelná pro uid 10001 (`mkdir -p .logs && sudo chown 10001 .logs`), na Docker Desktop (Windows, macOS) to řeší Docker sám.
+- Implementace kroku 13: `Dockerfile` (stage `build` na `eclipse-temurin:25-jdk` s cache závislostí, stage runtime na `eclipse-temurin:25-jre` s `curl` pro healthcheck, výsledný image má asi 635 MB), `.dockerignore`, služba `backend` v `docker-compose.yml` (`depends_on` na zdravou databázi a Mailpit, healthcheck na `/health`, `stop_grace_period` 30 s), `server.shutdown=graceful` v `application.properties`. Build: `docker compose build backend`, start: `docker compose up -d --build`.
+- Ověřeno proti kontejneru: `/health`, `/health-db`, Swagger, `docker inspect` (uživatel `app`, v prostředí není `DB_ROOT_PASSWORD`), log se zapisuje do `./.logs/app.log` na hostiteli, řádné ukončení (`docker compose stop`, JVM zavře databázový pool, kód 143 je u Javy po `SIGTERM` normální) a celá Bruno kolekce (149 z 149 requestů). Kontejnery se spouštěly jen přes `docker-compose.yml`.
+- Nález při tomto kroku: od kroku 6 Spring Boot vytvářel výchozího uživatele s vygenerovaným heslem a tiskl ho do logu (`Using generated security password`). Přihlásit se jím nešlo (basic ani formulářové přihlášení jsou vypnuté), ale heslo v logu je zbytečné. Opraveno beanem `UserDetailsService`, který nikoho nenajde (`SecurityConfig`), takže se výchozí uživatel nevytváří.
 
 ### Chyby (global exception handling)
 - `@RestControllerAdvice` vrací jednotný objekt `{ timestamp, status, error, code, message, path, details[] }`.
