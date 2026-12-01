@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import cz.osu.prf.kip.springboot7opr3demo.common.logging.RequestLogAttributes;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -66,6 +67,7 @@ public class GlobalExceptionHandler {
 
   private ResponseEntity<ApiError> build(HttpStatusCode status, String code, String message,
       WebRequest request, List<String> details) {
+    request.setAttribute(RequestLogAttributes.ERROR_CODE, code, WebRequest.SCOPE_REQUEST);
     HttpStatus http = HttpStatus.valueOf(status.value());
     String path = request instanceof ServletWebRequest swr ? swr.getRequest().getRequestURI() : "";
     ApiError body = new ApiError(Instant.now(), http.value(), http.getReasonPhrase(), code, message, path, details);

@@ -60,16 +60,16 @@ Postup implementace:
    - [x] Bruno requesty (stránky, neplatný `size`, neplatné `sort`)
    - [x] Ověření, commit
 5) Logování: nastavení logování do konfigurace (konzole + rotační soubor ve složce `./.logs`) a logování requestů a response (včetně chyb) přes `HandlerInterceptor` a `OncePerRequestFilter`. Logovat jen endpointy `/api/**`, `/health*`, `/swagger-ui.html` a `/v3/api-docs/**`. Logovat jen metodu, cestu, status, čas zpracování, případně chybový kód. Nepřidávat do logu žádné citlivé informace (hesla, tokeny, emaily). Logovat na úrovni INFO.
-   - [ ] `application.properties`: logování na konzoli i do souboru `./.logs/app.log`, rotace podle velikosti a dne, omezená historie a celková velikost; formát záznamu logu
-   - [ ] Složka `.logs/` v `.gitignore`; cesta souboru přepsatelná přes `.env` (`LOG_FILE`), doplnit do `.env.example`
-   - [ ] Úroveň INFO (`logging.level.root=INFO`) a vlastní formát řádku (čas, úroveň, logger, zpráva)
-   - [ ] `RequestLoggingInterceptor` (příchozí request: metoda a cesta, uloží čas začátku)
-   - [ ] `ResponseLoggingFilter` (`OncePerRequestFilter`, nejvyšší priorita, aby zachytil i chyby ze Security: metoda, cesta, status, čas zpracování v ms, chybový kód)
-   - [ ] Logovat jen cesty `/api/**`, `/health*`, `/swagger-ui.html`, `/v3/api-docs/**`
-   - [ ] Chybový kód předává `GlobalExceptionHandler` přes atribut requestu (`ApiError.code`)
-   - [ ] Do logu nejdou hesla, tokeny, e-maily, query string ani těla requestů/response
-   - [ ] Bruno: ověřit v `./.logs/app.log` řádky pro `/health`, úspěšný i chybový request a kontrola, že soubor neobsahuje e-mail ani token
-   - [ ] Ověření, commit
+   - [x] `application.properties`: logování na konzoli i do souboru `./.logs/app.log`, rotace podle velikosti (10 MB) a dne, historie 14 dní, strop 200 MB; formát záznamu logu
+   - [x] Složka `.logs/` v `.gitignore`; cesta souboru přepsatelná přes `.env` (`LOG_FILE`), doplnit do `.env.example`
+   - [x] Úroveň INFO (`logging.level.root=INFO`) a vlastní formát řádku (čas, úroveň, logger, zpráva)
+   - [x] `RequestLoggingInterceptor` (příchozí request: jen metoda a cesta)
+   - [x] `ResponseLoggingFilter` (`OncePerRequestFilter`, nejvyšší priorita, aby zachytil i chyby ze Security: metoda, cesta, status, čas zpracování v ms, chybový kód; čas měří sám)
+   - [x] Logovat jen cesty `/api/**`, `/health*`, `/swagger-ui.html`, `/v3/api-docs/**`
+   - [x] Chybový kód předává `GlobalExceptionHandler` přes atribut requestu (`ApiError.code`)
+   - [x] Do logu nejdou hesla, tokeny, e-maily, query string ani těla requestů/response
+   - [x] Ověření logu: řádky pro `/health`, úspěšný i chybový request v `./.logs/app.log` a kontrola, že soubor neobsahuje e-mail ani token (Bruno log číst neumí, existující requesty slouží jako generátor provozu)
+   - [x] Ověření, commit
 6) Přidání zabezpečení: registrace uživatele s hashem přes b-crypt, přihlášení přes heslo + vracení jednoduchého jednoho tokenu + správné ověření při dalších požadavcích.
    - [ ] Závislosti Spring Security a JWT knihovna
    - [ ] `BCryptPasswordEncoder`; hash hesla v `AppUser`
@@ -208,10 +208,10 @@ Po implementaci každého kroku udělat commit do GIT.
 - Krok 9: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
 
 ### Logování (krok 5)
-- Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (např. `max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`, `file-name-pattern=./.logs/app.%d{yyyy-MM-dd}.%i.log.gz`). Složka `.logs/` je v `.gitignore`.
-- Rozdělení práce: `RequestLoggingInterceptor` (`HandlerInterceptor`, registrovaný přes `WebMvcConfigurer`) loguje příchozí request a značí začátek zpracování. `ResponseLoggingFilter` (`OncePerRequestFilter` s nejvyšší prioritou, před Spring Security) loguje výsledek: metoda, cesta, status, čas v ms a případně chybový kód. Filtr vidí i odpovědi, které interceptor nezachytí (neexistující cesta `404`, `401`/`403` ze Security).
+- Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (`max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`; archivy se jmenují `app.log.yyyy-MM-dd.N.gz`). Složka `.logs/` je v `.gitignore`.
+- Rozdělení práce: `RequestLoggingInterceptor` (`HandlerInterceptor`, registrovaný přes `WebMvcConfigurer`) loguje příchozí request. `ResponseLoggingFilter` (`OncePerRequestFilter` s nejvyšší prioritou, před Spring Security) loguje výsledek: metoda, cesta, status, čas v ms a případně chybový kód. Filtr vidí i odpovědi, které interceptor nezachytí (neexistující cesta `404`, `401`/`403` ze Security).
 - Logují se jen cesty `/api/**`, `/health*`, `/swagger-ui.html` a `/v3/api-docs/**`. Ostatní (např. statické soubory Swagger UI) se nelogují.
-- Příklad řádku: `GET /api/admin/users -> 200 (12 ms)` a `POST /api/admin/users -> 409 (8 ms) code=EMAIL_ALREADY_EXISTS`.
+- Příklad řádků: `--> POST /api/admin/users` a `<-- POST /api/admin/users 409 (34 ms) code=EMAIL_ALREADY_EXISTS`. Požadavky, které nemají handler (neexistující cesta, `401`/`403` ze Security), mají jen řádek `<--` z filtru. Logger `http.request` patří interceptoru, `http.response` filtru.
 - Citlivé údaje se nelogují nikdy: žádná hesla, tokeny, e-maily, hlavičky `Authorization`, query string ani těla requestů a response. Z cesty se tedy bere jen `getRequestURI()` bez query. Pozor na cesty obsahující identifikátory: mohou být jen číselné ID, nikdy e-mail.
 - Chybový kód se předává přes atribut requestu, který nastaví `GlobalExceptionHandler` (a později i security handlery). Úroveň všech těchto řádků je INFO.
 
