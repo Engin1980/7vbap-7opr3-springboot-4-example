@@ -1,0 +1,19 @@
+meta {
+  name: admin endpoint with invalid token 401
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: not.a.valid-token
+}
+
+assert {
+  res.status: eq 401
+}

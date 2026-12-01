@@ -71,18 +71,18 @@ Postup implementace:
    - [x] Ověření logu: řádky pro `/health`, úspěšný i chybový request v `./.logs/app.log` a kontrola, že soubor neobsahuje e-mail ani token (Bruno log číst neumí, existující requesty slouží jako generátor provozu)
    - [x] Ověření, commit
 6) Přidání zabezpečení: registrace uživatele s hashem přes b-crypt, přihlášení přes heslo + vracení jednoduchého jednoho tokenu + správné ověření při dalších požadavcích.
-   - [ ] Závislosti Spring Security a JWT knihovna
-   - [ ] `BCryptPasswordEncoder`; hash hesla v `AppUser`
-   - [ ] `POST /api/auth/register` (validace e-mailu a síly hesla, role `USER`)
-   - [ ] `POST /api/auth/login` vrací jeden token; obecná chyba `401`
-   - [ ] JWT filtr (`Authorization: Bearer`), `SecurityFilterChain`, veřejné cesty (health, swagger, auth)
-   - [ ] `AuthenticationEntryPoint` a `AccessDeniedHandler` ve formátu chybového objektu
-   - [ ] Seed admina z `.env` při startu; `/api/admin/**` jen pro `ADMIN`
-   - [ ] Swagger s podporou Bearer autorizace
-   - [ ] Bruno: register, login, uložení tokenu, chráněný request bez tokenu `401`, jako USER `403`
-   - [ ] Ověření, commit
+   - [x] Závislosti Spring Security a JWT knihovna
+   - [x] `BCryptPasswordEncoder`; hash hesla v `AppUser`
+   - [x] `POST /api/auth/register` (validace e-mailu a síly hesla, role `USER`)
+   - [x] `POST /api/auth/login` vrací jeden token; obecná chyba `401`
+   - [x] JWT filtr (`Authorization: Bearer`), `SecurityFilterChain`, veřejné cesty (health, swagger, auth)
+   - [x] `AuthenticationEntryPoint` a `AccessDeniedHandler` ve formátu chybového objektu
+   - [x] Seed admina z `.env` při startu; `/api/admin/**` jen pro `ADMIN`
+   - [x] Swagger s podporou Bearer autorizace
+   - [x] Bruno: register, login, uložení tokenu, chráněný request bez tokenu `401`, jako USER `403`
+   - [x] Ověření, commit
 7) Přidání access+refresh tokenu. Nastavení v .env souboru. Endpoint pro nový access token; rotovat zároveň i refresh token. Ukládat refresh token do db a při žádosti o nový access validovat správnost uživatele.
-   - [ ] `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS` (+ `.env.example`)
+   - [ ] `.env`: `JWT_REFRESH_TTL_DAYS` (+ `.env.example`); `JWT_SECRET` a `JWT_ACCESS_TTL_MINUTES` už existují od kroku 6
    - [ ] Migrace `refresh_token`, entita a repository (ukládá se hash tokenu)
    - [ ] Login vrací access + refresh token
    - [ ] `POST /api/auth/refresh`: validace podpisu, expirace, záznamu v DB a uživatele; rotace refresh tokenu
@@ -120,7 +120,7 @@ Po implementaci každého kroku udělat commit do GIT.
 ## Upřesnění a rozhodnutí
 
 ### Technologie a konvence
-- Java 25, Spring Boot 4.2, Maven (wrapper je již v projektu), MariaDB, Flyway, springdoc-openapi (Swagger UI), jjwt (nebo ekvivalent) pro JWT, BCrypt ze Spring Security.
+- Java 25, Spring Boot 4.2, Maven (wrapper je již v projektu), MariaDB, Flyway, springdoc-openapi (Swagger UI), JWT přes Nimbus (`spring-security-oauth2-jose`, HS256). jjwt se nepoužívá, protože Spring Boot 4 má Jackson 3 a jjwt-jackson cílí na Jackson 2, BCrypt ze Spring Security.
 - Kód (třídy, endpointy, chybové kódy, názvy sloupců) anglicky. Dokumentace (plan, README) česky.
 - Základní balíček: `cz.osu.prf.kip.springboot7opr3demo`. Struktura balíčků (závazná):
   - `api/<domena>/<akce>/` (např. `api/health/live`, `api/health/db`, `api/user/create`, `api/user/list`, `api/auth/login`, `api/link/open`): **každý endpoint má vlastní balíček** s `XxxController`, `XxxRequest`, `XxxResponse` a `XxxUseCase` (VSA, jedna funkce = jeden controller + jeho use case). Response se mezi endpointy nesdílí, každý má svůj. Žádné controllery mimo `api/`.
@@ -180,6 +180,10 @@ Po implementaci každého kroku udělat commit do GIT.
 - V kroku 3 je `password_hash` prázdný řetězec, takže sloupec je `NOT NULL`. V kroku 6 se doplní skutečný hash.
 
 ### Zabezpečení (kroky 6 a 7)
+- Implementace kroku 6: `SecurityConfig` (stateless, CSRF vypnuté, veřejné jsou `/health*`, Swagger, `POST /api/auth/register` a `/login`, `/api/admin/**` jen role `ADMIN`, vše ostatní přihlášený), `JwtAuthenticationFilter` (neplatný token jen ignoruje, `401` pak vrátí entry point), `RestAuthenticationEntryPoint` (`401 UNAUTHORIZED`) a `RestAccessDeniedHandler` (`403 FORBIDDEN`) v jednotném formátu a s kódem pro log, `JwtService` ve `services/`, `AdminSeeder` v `common/security`.
+- Token obsahuje jen `sub` (id uživatele), `role`, `iat`, `exp`. Žádný e-mail. Oprávnění se při požadavku neověřuje v DB, platí do expirace tokenu.
+- Registrace: heslo 8 až 72 znaků (limit bcryptu je 72 bajtů) s alespoň jedním písmenem a jednou číslicí. Login vrací `accessToken`, `tokenType`, `expiresInSeconds` a `user` (id, e-mail, role). Uživatel vytvořený adminem bez hesla se přihlásit nemůže.
+- Login při neznámém e-mailu srovnává s fiktivním hashem, aby se odpověď nelišila časem.
 - Krok 6: login vrací jeden token, ověřuje se filtrem v `Authorization: Bearer ...`. V kroku 7 se nahradí dvojicí access + refresh.
 - Krok 7: access token je krátký (výchozí 15 min), refresh dlouhý (výchozí 7 dní). Obojí v `.env`: `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`.
 - Refresh rotuje: starý token se označí jako `revoked`, vydá se nový. Použití už revokovaného tokenu je podezřelé a zneplatní všechny refresh tokeny uživatele.

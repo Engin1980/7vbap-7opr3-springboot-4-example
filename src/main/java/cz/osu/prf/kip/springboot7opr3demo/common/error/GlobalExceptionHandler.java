@@ -48,6 +48,16 @@ public class GlobalExceptionHandler {
     return build(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage(), request, List.of());
   }
 
+  @ExceptionHandler(BadRequestException.class)
+  ResponseEntity<ApiError> handleBadRequest(BadRequestException ex, WebRequest request) {
+    return build(HttpStatus.BAD_REQUEST, ex.getCode(), ex.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(UnauthorizedException.class)
+  ResponseEntity<ApiError> handleUnauthorized(UnauthorizedException ex, WebRequest request) {
+    return build(HttpStatus.UNAUTHORIZED, ex.getCode(), ex.getMessage(), request, List.of());
+  }
+
   @ExceptionHandler(ConflictException.class)
   ResponseEntity<ApiError> handleConflict(ConflictException ex, WebRequest request) {
     return build(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), request, List.of());

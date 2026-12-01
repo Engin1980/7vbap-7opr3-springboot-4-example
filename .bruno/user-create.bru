@@ -1,13 +1,13 @@
 meta {
   name: user create
   type: http
-  seq: 10
+  seq: 40
 }
 
 post {
   url: {{baseUrl}}/api/admin/users
   body: json
-  auth: none
+  auth: bearer
 }
 
 body:json {
@@ -31,4 +31,8 @@ tests {
     expect(res.getBody().role).to.equal("USER");
     expect(res.getBody()).to.not.have.property("passwordHash");
   });
+}
+
+auth:bearer {
+  token: {{adminToken}}
 }

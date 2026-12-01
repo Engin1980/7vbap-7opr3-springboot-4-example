@@ -1,0 +1,31 @@
+meta {
+  name: auth login user (stores userToken)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "placeholder@example.com",
+    "password": "Passw0rdX"
+  }
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("userEmail"), password: bru.getVar("userPassword") });
+}
+
+assert {
+  res.status: eq 200
+  res.body.user.role: eq USER
+}
+
+script:post-response {
+  bru.setVar("userToken", res.body.accessToken);
+}

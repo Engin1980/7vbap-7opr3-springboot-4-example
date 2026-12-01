@@ -1,13 +1,13 @@
 meta {
   name: user list
   type: http
-  seq: 13
+  seq: 43
 }
 
 get {
   url: {{baseUrl}}/api/admin/users?page=0&size=5&sort=createdAt,desc
   body: none
-  auth: none
+  auth: bearer
 }
 
 assert {
@@ -28,4 +28,8 @@ tests {
     const emails = res.getBody().content.map(u => u.email);
     expect(emails[0]).to.equal(bru.getVar("createdEmail"));
   });
+}
+
+auth:bearer {
+  token: {{adminToken}}
 }

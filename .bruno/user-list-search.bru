@@ -1,13 +1,13 @@
 meta {
   name: user list search
   type: http
-  seq: 14
+  seq: 44
 }
 
 get {
   url: {{baseUrl}}/api/admin/users?query=bruno-
   body: none
-  auth: none
+  auth: bearer
 }
 
 assert {
@@ -20,4 +20,8 @@ tests {
     expect(content.length).to.be.greaterThan(0);
     content.forEach(u => expect(u.email).to.include("bruno-"));
   });
+}
+
+auth:bearer {
+  token: {{adminToken}}
 }
