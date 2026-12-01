@@ -92,7 +92,7 @@ Postup implementace:
    - [x] Bruno: login, refresh, opakované použití starého refresh tokenu `401`, logout
    - [x] Ověření, commit
 8) přidat end pointy a vůbec všechno, co se týká oblíbených odkazů, každý uživatel může přidat i editovat, smazat a nebo otevřít oblíbený odkaz. Otevřením oblíbeného odkazu se myslí pouze navýšení čítače otevření o 1.
-   - [ ] Migrace `favorite_link` (FK na `app_user`, index na `user_id`), entita a repository
+   - [ ] Migrace `favorite_link` (FK na `app_user` s `ON DELETE CASCADE`, index na `user_id`), entita a repository
    - [ ] `POST /api/links` (validace titulku a URL)
    - [ ] `GET /api/links` stránkovaně + hledání `query` (contains v titulku i URL najednou)
    - [ ] `PUT /api/links/{id}`, `DELETE /api/links/{id}` jen pro vlastníka, cizí odkaz `404`
@@ -101,7 +101,21 @@ Postup implementace:
    - [ ] Bruno requesty včetně vlastnictví (druhý uživatel) a hledání
    - [ ] Ověření, commit
 
-9) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
+9) Správa uživatelů: doplnění chybějících operací nad uživatelem. Přihlášený uživatel může změnit své heslo a smazat sám sebe (e-mail se nemění). Administrátor může smazat jiného uživatele (ne sebe) a změnit mu roli (povýšit na admina nebo roli admina odebrat, ne sobě). Vždy musí zůstat alespoň jeden admin. Jiné úpravy cizího uživatele admin nedělá.
+   - [ ] `PUT /api/users/me/password` (`api/user/changepassword`): tělo `currentPassword` + `newPassword`, stejná pravidla síly jako při registraci, nové heslo se musí lišit od současného, špatné současné heslo `401`
+   - [ ] Po změně hesla zneplatnit všechny refresh tokeny uživatele (`RefreshTokenService.revokeAll`), `204`
+   - [ ] `DELETE /api/users/me` (`api/user/deleteself`): tělo `password`, špatné heslo `401`, admin se takto smazat nemůže (`409 ADMIN_CANNOT_DELETE_SELF`), `204`
+   - [ ] `DELETE /api/admin/users/{id}` (`api/user/delete`): jen `ADMIN`, nelze smazat sám sebe (`409 CANNOT_DELETE_SELF`), neexistující uživatel `404`, jiný admin smazat lze, `204`
+   - [ ] `PUT /api/admin/users/{id}/role` (`api/user/changerole`): tělo `role` (`USER` nebo `ADMIN`), jen `ADMIN`, vrací `200` s uživatelem, neexistující uživatel `404`, vlastní roli měnit nelze (`409 CANNOT_CHANGE_OWN_ROLE`), nastavení stejné role je idempotentní `200`
+   - [ ] Pojistka „vždy alespoň jeden admin": odebrání role poslednímu adminovi i smazání posledního admina vrací `409 LAST_ADMIN_REQUIRED` (kontrola počtu adminů v DB, ve stejné transakci se zámkem proti souběhu)
+   - [ ] Po změně role zneplatnit refresh tokeny cílového uživatele, aby se nová role projevila co nejdřív
+   - [ ] Smazání uživatele kaskádově odstraní jeho refresh tokeny a odkazy (FK `ON DELETE CASCADE`), ověřit v DB
+   - [ ] Přístup po smazání: use case, který potřebuje uživatele z DB, vrací `401`, pokud už neexistuje (access token smazaného uživatele platí do expirace)
+   - [ ] `AdminSeeder` při startu loguje `WARN`: (a) když seed admina vytvoří (účet z `.env`, změnit heslo, vždy musí existovat alespoň jeden admin, smazaný seedovaný admin se při dalším startu vytvoří znovu), (b) když po seedu v DB není žádný admin (`ADMIN_EMAIL`/`ADMIN_PASSWORD` nejsou nastaveny). Bez e-mailu a hesla v logu
+   - [ ] Bruno: změna hesla (nové přihlášení, staré heslo `401`, starý refresh token `401`), smazání sebe (špatné heslo `401`, správné `204`, pak login `401`), admin maže uživatele (`204`, `404`, sebe `409`), admin mění roli (povýšení, odebrání, sobě `409`, poslednímu adminovi `409`), USER na admin endpointu `403`
+   - [ ] Ověření, commit
+
+10) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
    - [ ] Mailpit v `docker-compose.yml`; SMTP proměnné v `.env` a `.env.example`
    - [ ] Závislost `spring-boot-starter-mail`, konfigurace z `.env`
    - [ ] Migrace: `app_user.email_verified`, tabulka `email_verification_token`
@@ -134,6 +148,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - `AppUser` dostane pole `role` (`USER` / `ADMIN`). Registrace vždy vytváří `USER`.
 - První admin se seedne při startu aplikace z `.env` (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, heslo se uloží přes bcrypt). Pokud admin s daným emailem existuje, nic se nedělá.
 - Role je součástí access tokenu (claim) a ověřuje se přes Spring Security (`hasRole`).
+- Role se dá měnit endpointem `PUT /api/admin/users/{id}/role` (krok 9). Vždy musí zůstat alespoň jeden admin.
 
 ### HTTP metody a předávání parametrů
 - Čtení (výpisy, hledání, stránkování) jde přes `GET` s query parametry (`page`, `size`, `sort`, `query`). Zvolil to uživatel.
@@ -159,9 +174,13 @@ Po implementaci každého kroku udělat commit do GIT.
 | 8 | `POST /api/links/{id}/open` | zvýší `clickCount` o 1 (nic jiného) | vlastník |
 | 8 | `GET /api/admin/users/{userId}/links?page&size&query` | odkazy konkrétního uživatele | admin |
 | 8 | `GET /api/admin/links?page&size&query` | odkazy všech uživatelů | admin |
-| 9 | `POST /api/auth/verify-email` | potvrzení e-mailu, tělo `{ "token": "..." }` | veřejný |
-| 9 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže) | veřejný |
-| 9 | `POST /api/auth/resend-verification` | znovu odešle potvrzovací e-mail, tělo `{ "email": "..." }` | veřejný |
+| 9 | `PUT /api/users/me/password` | změna vlastního hesla, tělo `{ "currentPassword": "...", "newPassword": "..." }` | přihlášený |
+| 9 | `DELETE /api/users/me` | smazání sebe sama, tělo `{ "password": "..." }` | přihlášený (ne admin) |
+| 9 | `DELETE /api/admin/users/{id}` | smazání uživatele | admin |
+| 9 | `PUT /api/admin/users/{id}/role` | změna role uživatele, tělo `{ "role": "ADMIN" }` nebo `"USER"` | admin |
+| 10 | `POST /api/auth/verify-email` | potvrzení e-mailu, tělo `{ "token": "..." }` | veřejný |
+| 10 | `GET /api/auth/verify-email?token=...` | totéž pro klik na odkaz v e-mailu (výjimka z pravidla o `GET`, viz níže) | veřejný |
+| 10 | `POST /api/auth/resend-verification` | znovu odešle potvrzovací e-mail, tělo `{ "email": "..." }` | veřejný |
 
 - Admin má oddělené `/api/admin/*` endpointy s vlastními controllery a use cases. Běžné `/api/links/*` vždy pracují jen s odkazy přihlášeného uživatele, i pro admina.
 - Cizí odkaz (jiný vlastník) vrací `404`, aby se nepotvrzovala jeho existence.
@@ -173,7 +192,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - `app_user`: `id`, `email` (unique), `password_hash`, `role`, `created_at`.
 - `favorite_link`: `id`, `user_id` (FK), `title`, `url`, `click_count` (výchozí 0), `created_at`, `updated_at`.
 - `refresh_token`: `id`, `user_id` (FK), `token_hash` (ukládá se hash tokenu, ne token), `expires_at`, `revoked`, `created_at`.
-- Krok 9: `app_user` dostane `email_verified` (boolean, výchozí `false`). Nová tabulka `email_verification_token`: `id`, `user_id` (FK), `token_hash`, `expires_at`, `used_at`, `created_at`. Migrace nastaví `email_verified = true` stávajícím uživatelům a seedovaný admin je ověřený vždy.
+- Krok 10: `app_user` dostane `email_verified` (boolean, výchozí `false`). Nová tabulka `email_verification_token`: `id`, `user_id` (FK), `token_hash`, `expires_at`, `used_at`, `created_at`. Migrace nastaví `email_verified = true` stávajícím uživatelům a seedovaný admin je ověřený vždy.
 - Schéma spravuje výhradně Flyway (`ddl-auto=validate`). Vypnout `open-in-view`.
 - Od kroku 3 aplikace při startu spouští Flyway, takže databáze musí běžet (`docker compose up -d`), jinak start selže. `/health-db` pak hlásí `503` jen při výpadku za běhu. `contextLoads` test také potřebuje běžící DB.
 - E-mail se ukládá trimnutý a malými písmeny.
@@ -194,7 +213,22 @@ Po implementaci každého kroku udělat commit do GIT.
 - Při refreshu se ověří podpis, expirace, existence tokenu v DB a že uživatel stále existuje.
 - Neúspěšné přihlášení vrací obecnou chybu `401` bez rozlišení „špatný email" a „špatné heslo".
 
-### Potvrzení e-mailu (krok 9)
+### Správa uživatelů (krok 9)
+- Co uživatel mění: jen heslo. E-mail je přihlašovací identita a nemění se. Admin cizího uživatele neupravuje, jen ho maže a mění mu roli.
+- Změna hesla i smazání sebe sama vyžadují aktuální heslo v těle requestu (ochrana proti zneužití odcizeného access tokenu). Špatné heslo vrací `401 INVALID_CREDENTIALS`, stejně jako login.
+- Po změně hesla se zneplatní všechny refresh tokeny uživatele, takže se musí na ostatních zařízeních znovu přihlásit. Již vydaný access token platí do expirace (je stateless).
+- Nové heslo podléhá stejným pravidlům jako při registraci (8 až 72 znaků, písmeno i číslice, max 72 bajtů) a musí se lišit od současného (`400 PASSWORD_UNCHANGED`).
+- Mazání sebe sama: běžný uživatel ano. Administrátor ne (`409 ADMIN_CANNOT_DELETE_SELF`), aby systém nezůstal bez admina. Pokud jiný admin smaže seedovaného admina, při dalším startu aplikace se znovu vytvoří z `.env` (`AdminSeeder`).
+- Mazání adminem: smí smazat kohokoliv kromě sebe (`409 CANNOT_DELETE_SELF`), včetně jiných adminů. Neexistující `id` je `404`.
+- Mazání je fyzické (`DELETE`). Odkazy a refresh tokeny se odstraní kaskádově na úrovni DB, ne v kódu.
+- Smazaný uživatel může mít ještě platný access token (max 5 minut). Chráněné endpointy, které pracují s uživatelem, proto musí počítat s tím, že v DB už není, a vrátit `401`, ne `500`.
+- Změna role (`PUT /api/admin/users/{id}/role`): admin může druhého uživatele povýšit na `ADMIN` nebo mu roli odebrat (`USER`). Sám sobě roli měnit nesmí (`409 CANNOT_CHANGE_OWN_ROLE`), takže se nelze „odadminovat" omylem.
+- Vždy alespoň jeden admin: před odebráním role i před smazáním admina se spočítají admini v DB. Pokud by po operaci žádný nezbyl, vrací se `409 LAST_ADMIN_REQUIRED`. Samotná pravidla „ne sobě" nestačí, protože access token odebraného admina platí ještě až 5 minut a ten mohl smazat nebo degradovat posledního zbývajícího admina. Souběžné operace se serializují zámkem na řádcích adminů (`SELECT ... FOR UPDATE`, v JPA `@Lock(PESSIMISTIC_WRITE)`) v jedné transakci.
+- Po změně role se zneplatní refresh tokeny cílového uživatele. Nová role se pak projeví po novém přihlášení (access token nese starou roli až do expirace).
+- `AdminSeeder` při startu loguje varování (`WARN`): při vytvoření seedovaného admina upozorní, že účet pochází z `.env` (změnit heslo), že musí vždy existovat alespoň jeden admin a že smazaný seedovaný admin se při dalším startu vytvoří znovu. Další `WARN` vznikne, pokud po seedu není v DB žádný admin (není nastaveno `ADMIN_EMAIL`/`ADMIN_PASSWORD`). V logu není e-mail ani heslo.
+- Smazání i změna role se logují bez e-mailu, jen s id uživatele.
+
+### Potvrzení e-mailu (krok 10)
 - Registrace uloží uživatele s `email_verified = false`, vygeneruje náhodný token (min. 32 B, kryptograficky silný), uloží jeho hash a pošle e-mail s odkazem `${APP_BASE_URL}/api/auth/verify-email?token=...`. Platnost tokenu výchozí 24 h (`EMAIL_VERIFICATION_TTL_HOURS`).
 - Přihlášení neověřeného uživatele vrací `403` s kódem `EMAIL_NOT_VERIFIED`. Refresh a ostatní chráněné endpointy ho také nepustí.
 - Potvrzení: token je jednorázový. Neplatný nebo neexistující token `400` (`INVALID_VERIFICATION_TOKEN`), expirovaný `410` (`VERIFICATION_TOKEN_EXPIRED`), opakované potvrzení už ověřeného účtu je idempotentní `200`.
@@ -210,10 +244,10 @@ Po implementaci každého kroku udělat commit do GIT.
 
 ### Konfigurace a prostředí
 - `application.properties` čte proměnné přes `${DB_URL}` apod. Spring Boot načítá `.env` přes `spring.config.import=optional:file:.env[.properties]`.
-- Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 9 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
-- Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 9 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
+- Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 10 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
+- Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 10 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
 - Proměnné: `LOG_FILE` (volitelná, výchozí `./.logs/app.log`), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-- Krok 9: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
+- Krok 10: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
 
 ### Logování (krok 5)
 - Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (`max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`; archivy se jmenují `app.log.yyyy-MM-dd.N.gz`). Složka `.logs/` je v `.gitignore`.
@@ -231,7 +265,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Plán testy výslovně nevyžaduje. Ověřování jede přes Bruno. Doplním jen minimální testy tam, kde jsou levné (např. kontext se načte), a jednotkové testy use casů jen když o ně požádáš.
 
 ### Postup a commity
-- Každý z 9 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
+- Každý z 10 kroků je jeden commit s popisem kroku. Před commitem ověřit build (`./mvnw verify`) a spustit relevantní Bruno requesty.
 
 
 
