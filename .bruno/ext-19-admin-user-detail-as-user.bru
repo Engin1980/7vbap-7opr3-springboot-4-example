@@ -1,0 +1,19 @@
+meta {
+  name: ext: admin user detail as USER 403
+  type: http
+  seq: 418
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/{{extUserId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+assert {
+  res.status: eq 403
+}

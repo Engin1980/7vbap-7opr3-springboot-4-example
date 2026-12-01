@@ -34,6 +34,10 @@ public class FavoriteLink {
   @Column(nullable = false, length = 2048)
   private String url;
 
+  /** SHA-256 of the normalized URL (see LinkUrlNormalizer); unique together with user_id. */
+  @Column(name = "url_hash", nullable = false, length = 64)
+  private String urlHash;
+
   @Column(name = "click_count", nullable = false)
   private long clickCount;
 

@@ -1,0 +1,26 @@
+meta {
+  name: ext: CORS preflight from an unknown origin 403
+  type: http
+  seq: 420
+}
+
+options {
+  url: {{baseUrl}}/api/links
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: http://evil.example.com
+  Access-Control-Request-Method: POST
+}
+
+assert {
+  res.status: eq 403
+}
+
+tests {
+  test("no CORS headers for an unknown origin", function () {
+    expect(res.getHeader("access-control-allow-origin")).to.not.exist;
+  });
+}

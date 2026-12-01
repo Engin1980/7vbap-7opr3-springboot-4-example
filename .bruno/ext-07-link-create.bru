@@ -1,0 +1,27 @@
+meta {
+  name: ext: create a link (stores extLinkId)
+  type: http
+  seq: 406
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+body:json {
+  {"title": "Docs", "url": "https://Example.org/Docs/"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("extLinkId", res.body.id);
+}

@@ -26,6 +26,10 @@ public interface FavoriteLinkRepository extends JpaRepository<FavoriteLink, Long
 
   Optional<FavoriteLink> findByIdAndUserId(Long id, Long userId);
 
+  boolean existsByUserIdAndUrlHash(Long userId, String urlHash);
+
+  boolean existsByUserIdAndUrlHashAndIdNot(Long userId, String urlHash, Long id);
+
   @Modifying
   @Query("delete from FavoriteLink l where l.id = :id and l.userId = :userId")
   int deleteByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);

@@ -1,0 +1,19 @@
+meta {
+  name: ext: a request from an unknown origin 403
+  type: http
+  seq: 422
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: http://evil.example.com
+}
+
+assert {
+  res.status: eq 403
+}

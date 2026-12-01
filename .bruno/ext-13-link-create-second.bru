@@ -1,0 +1,27 @@
+meta {
+  name: ext: create a second link (stores extLinkId2)
+  type: http
+  seq: 412
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+body:json {
+  {"title": "Other", "url": "https://example.org/other"}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("extLinkId2", res.body.id);
+}

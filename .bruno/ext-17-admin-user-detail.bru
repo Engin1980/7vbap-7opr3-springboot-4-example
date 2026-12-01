@@ -1,0 +1,21 @@
+meta {
+  name: ext: admin user detail
+  type: http
+  seq: 416
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/{{extUserId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq USER
+  res.body.emailVerified: eq true
+}

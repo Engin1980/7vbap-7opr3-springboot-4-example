@@ -1,0 +1,19 @@
+meta {
+  name: ext: logout-all 204
+  type: http
+  seq: 403
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout-all
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+assert {
+  res.status: eq 204
+}

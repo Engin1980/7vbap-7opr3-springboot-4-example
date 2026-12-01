@@ -1,0 +1,25 @@
+meta {
+  name: mail: e-mail link (GET) redirects to the frontend with status=verified
+  type: http
+  seq: 218
+}
+
+get {
+  url: {{baseUrl}}/api/auth/verify-email?token={{mailToken3}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  req.setMaxRedirects(0); // we want to see the 302, not the page it points to
+}
+
+assert {
+  res.status: eq 302
+}
+
+tests {
+  test("redirect target, and the token is not in it", function () {
+    expect(res.getHeader("location")).to.equal("http://localhost:5173/email-verified?status=verified");
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: mail: e-mail link (GET) with a bad token redirects with status=invalid
+  type: http
+  seq: 219
+}
+
+get {
+  url: {{baseUrl}}/api/auth/verify-email?token=not-a-real-token
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  req.setMaxRedirects(0); // we want to see the 302, not the page it points to
+}
+
+assert {
+  res.status: eq 302
+}
+
+tests {
+  test("redirect target", function () {
+    expect(res.getHeader("location")).to.equal("http://localhost:5173/email-verified?status=invalid");
+  });
+}

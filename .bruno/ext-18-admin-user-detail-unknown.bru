@@ -1,0 +1,20 @@
+meta {
+  name: ext: admin user detail of an unknown id 404
+  type: http
+  seq: 417
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/999999999
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq USER_NOT_FOUND
+}

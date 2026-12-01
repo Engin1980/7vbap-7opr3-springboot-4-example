@@ -1,0 +1,29 @@
+meta {
+  name: mail: read the e-mail of the third user (stores mailToken3)
+  type: http
+  seq: 217
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{mailEmail3}}%20subject:Confirm
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(700);
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: eq 1
+}
+
+tests {
+  test("token found in the e-mail", async function () {
+    const full = await bru.sendRequest({ method: "GET", url: bru.getEnvVar("mailpitUrl") + "/api/v1/message/" + res.getBody().messages[0].ID });
+    const match = /token=([A-Za-z0-9_-]+)/.exec(full.data.Text);
+    expect(match).to.not.equal(null);
+    bru.setVar("mailToken3", match[1]);
+  });
+}

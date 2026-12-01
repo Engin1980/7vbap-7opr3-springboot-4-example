@@ -1,0 +1,24 @@
+meta {
+  name: ext: editing a link to its own URL (other letter case) is fine
+  type: http
+  seq: 414
+}
+
+put {
+  url: {{baseUrl}}/api/links/{{extLinkId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+body:json {
+  {"title": "Docs renamed", "url": "https://EXAMPLE.org/Docs"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq Docs renamed
+}

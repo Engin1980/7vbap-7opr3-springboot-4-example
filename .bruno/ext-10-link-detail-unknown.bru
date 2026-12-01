@@ -1,0 +1,19 @@
+meta {
+  name: ext: link detail of an unknown id 404
+  type: http
+  seq: 409
+}
+
+get {
+  url: {{baseUrl}}/api/links/999999999
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+assert {
+  res.status: eq 404
+}

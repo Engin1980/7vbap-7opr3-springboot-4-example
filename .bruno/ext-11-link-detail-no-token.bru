@@ -1,0 +1,15 @@
+meta {
+  name: ext: link detail without a token 401
+  type: http
+  seq: 410
+}
+
+get {
+  url: {{baseUrl}}/api/links/{{extLinkId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

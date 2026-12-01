@@ -1,5 +1,5 @@
 meta {
-  name: mail: verify again via the e-mail link (GET) is idempotent 200
+  name: mail: e-mail link (GET) for an already confirmed account redirects with already-verified
   type: http
   seq: 207
 }
@@ -10,7 +10,16 @@ get {
   auth: none
 }
 
+script:pre-request {
+  req.setMaxRedirects(0); // we want to see the 302, not the page it points to
+}
+
 assert {
-  res.status: eq 200
-  res.body.alreadyVerified: eq true
+  res.status: eq 302
+}
+
+tests {
+  test("redirects to the frontend page", function () {
+    expect(res.getHeader("location")).to.equal("http://localhost:5173/email-verified?status=already-verified");
+  });
 }

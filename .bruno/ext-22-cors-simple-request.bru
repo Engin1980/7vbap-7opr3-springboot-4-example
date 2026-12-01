@@ -1,0 +1,25 @@
+meta {
+  name: ext: a request from an allowed frontend carries the CORS header
+  type: http
+  seq: 421
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: http://localhost:3000
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("origin is echoed back", function () {
+    expect(res.getHeader("access-control-allow-origin")).to.equal("http://localhost:3000");
+  });
+}

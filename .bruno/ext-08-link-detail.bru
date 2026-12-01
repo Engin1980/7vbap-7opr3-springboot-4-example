@@ -1,0 +1,21 @@
+meta {
+  name: ext: link detail
+  type: http
+  seq: 407
+}
+
+get {
+  url: {{baseUrl}}/api/links/{{extLinkId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{extToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: eq https://Example.org/Docs/
+  res.body.clickCount: eq 0
+}

@@ -1,0 +1,23 @@
+meta {
+  name: ext: another user may save the same URL
+  type: http
+  seq: 415
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {"title": "Mine", "url": "https://example.org/docs"}
+}
+
+assert {
+  res.status: eq 201
+}

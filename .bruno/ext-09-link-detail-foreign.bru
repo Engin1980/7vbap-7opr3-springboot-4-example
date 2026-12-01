@@ -1,0 +1,20 @@
+meta {
+  name: ext: link detail of someone else 404
+  type: http
+  seq: 408
+}
+
+get {
+  url: {{baseUrl}}/api/links/{{extLinkId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq LINK_NOT_FOUND
+}

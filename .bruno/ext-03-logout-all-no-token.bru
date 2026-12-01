@@ -1,0 +1,15 @@
+meta {
+  name: ext: logout-all without a token 401
+  type: http
+  seq: 402
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout-all
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
