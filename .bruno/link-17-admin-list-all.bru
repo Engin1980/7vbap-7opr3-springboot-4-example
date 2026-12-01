@@ -1,0 +1,28 @@
+meta {
+  name: admin: all links
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{baseUrl}}/api/admin/links?query=docs.spring.io
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("contains the link and its owner", function () {
+    const found = res.getBody().content.find(l => l.id === bru.getVar("linkId"));
+    expect(found).to.exist;
+    expect(found.userId).to.be.a("number");
+    bru.setVar("linkOwnerId", found.userId);
+  });
+}

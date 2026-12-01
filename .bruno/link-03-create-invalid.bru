@@ -1,0 +1,24 @@
+meta {
+  name: link create invalid 400
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+body:json {
+  {"title": "", "url": "javascript:alert(1)"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq VALIDATION_ERROR
+}

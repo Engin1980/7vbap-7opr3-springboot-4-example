@@ -1,0 +1,24 @@
+meta {
+  name: link setup: register and login second user
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{baseUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  bru.setVar("otherEmail", "other-" + Date.now() + "@example.com");
+  req.setBody({ email: bru.getVar("otherEmail"), password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 201
+}

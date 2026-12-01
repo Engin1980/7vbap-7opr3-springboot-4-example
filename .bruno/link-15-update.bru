@@ -1,0 +1,25 @@
+meta {
+  name: link update
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{baseUrl}}/api/links/{{linkId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+body:json {
+  {"title": "Spring Boot reference", "url": "https://docs.spring.io/spring-boot/reference/"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq Spring Boot reference
+  res.body.clickCount: eq 2
+}

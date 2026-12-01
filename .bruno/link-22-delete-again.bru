@@ -1,0 +1,19 @@
+meta {
+  name: link delete again 404
+  type: http
+  seq: 72
+}
+
+delete {
+  url: {{baseUrl}}/api/links/{{linkId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 404
+}

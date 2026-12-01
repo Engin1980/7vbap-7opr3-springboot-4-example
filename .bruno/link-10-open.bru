@@ -1,0 +1,20 @@
+meta {
+  name: link open (counter +1)
+  type: http
+  seq: 60
+}
+
+post {
+  url: {{baseUrl}}/api/links/{{linkId}}/open
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.clickCount: eq 1
+}

@@ -1,0 +1,23 @@
+meta {
+  name: link update foreign 404
+  type: http
+  seq: 63
+}
+
+put {
+  url: {{baseUrl}}/api/links/{{linkId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {"title": "hijack", "url": "https://evil.example.com"}
+}
+
+assert {
+  res.status: eq 404
+}

@@ -92,14 +92,14 @@ Postup implementace:
    - [x] Bruno: login, refresh, opakované použití starého refresh tokenu `401`, logout
    - [x] Ověření, commit
 8) přidat end pointy a vůbec všechno, co se týká oblíbených odkazů, každý uživatel může přidat i editovat, smazat a nebo otevřít oblíbený odkaz. Otevřením oblíbeného odkazu se myslí pouze navýšení čítače otevření o 1.
-   - [ ] Migrace `favorite_link` (FK na `app_user` s `ON DELETE CASCADE`, index na `user_id`), entita a repository
-   - [ ] `POST /api/links` (validace titulku a URL)
-   - [ ] `GET /api/links` stránkovaně + hledání `query` (contains v titulku i URL najednou)
-   - [ ] `PUT /api/links/{id}`, `DELETE /api/links/{id}` jen pro vlastníka, cizí odkaz `404`
-   - [ ] `POST /api/links/{id}/open` zvýší `clickCount` o 1 atomicky (jeden `UPDATE`)
-   - [ ] Admin: `GET /api/admin/links` a `GET /api/admin/users/{userId}/links`
-   - [ ] Bruno requesty včetně vlastnictví (druhý uživatel) a hledání
-   - [ ] Ověření, commit
+   - [x] Migrace `favorite_link` (FK na `app_user` s `ON DELETE CASCADE`, index na `user_id`), entita a repository
+   - [x] `POST /api/links` (validace titulku a URL)
+   - [x] `GET /api/links` stránkovaně + hledání `query` (contains v titulku i URL najednou)
+   - [x] `PUT /api/links/{id}`, `DELETE /api/links/{id}` jen pro vlastníka, cizí odkaz `404`
+   - [x] `POST /api/links/{id}/open` zvýší `clickCount` o 1 atomicky (jeden `UPDATE`)
+   - [x] Admin: `GET /api/admin/links` a `GET /api/admin/users/{userId}/links`
+   - [x] Bruno requesty včetně vlastnictví (druhý uživatel) a hledání
+   - [x] Ověření, commit
 
 9) Správa uživatelů: doplnění chybějících operací nad uživatelem. Přihlášený uživatel může změnit své heslo a smazat sám sebe (e-mail se nemění). Administrátor může smazat jiného uživatele (ne sebe) a změnit mu roli (povýšit na admina nebo roli admina odebrat, ne sobě). Vždy musí zůstat alespoň jeden admin. Jiné úpravy cizího uživatele admin nedělá.
    - [ ] `PUT /api/users/me/password` (`api/user/changepassword`): tělo `currentPassword` + `newPassword`, stejná pravidla síly jako při registraci, nové heslo se musí lišit od současného, špatné současné heslo `401`
@@ -184,6 +184,10 @@ Po implementaci každého kroku udělat commit do GIT.
 
 - Admin má oddělené `/api/admin/*` endpointy s vlastními controllery a use cases. Běžné `/api/links/*` vždy pracují jen s odkazy přihlášeného uživatele, i pro admina.
 - Cizí odkaz (jiný vlastník) vrací `404`, aby se nepotvrzovala jeho existence.
+- Implementace kroku 8: balíčky `api/link/create`, `list`, `update`, `delete`, `open` (jen vlastní odkazy přihlášeného uživatele, i pro admina) a `adminlist`, `adminuserlist` (admin). Chyby `404 LINK_NOT_FOUND` (neexistuje nebo patří jinému) a `404 USER_NOT_FOUND` (admin hledá odkazy neexistujícího uživatele). Výpisy mají stejný wrapper a parametry jako seznam uživatelů, řazení `id, title, url, clickCount, createdAt` (výchozí `createdAt,desc`). Společný kód: `common/paging/SearchPattern` (contains vzor) a `SortParser` (whitelist řazení), používá je i seznam uživatelů.
+- URL odkazu musí být `http://` nebo `https://` bez mezer (max 2048 znaků), titulek max 255. Nepovolují se tedy schémata jako `javascript:`.
+- `open` zvýší `click_count` jedním `UPDATE ... SET click_count = click_count + 1` (bez čtení a zápisu), měnící se jen čítač, ne `updated_at`. Ověřeno 30 souběžnými voláními.
+- Vytvoření odkazu ověřuje, že uživatel z access tokenu stále existuje (jinak `401`), viz krok 9.
 - Hledání: jeden parametr `query`, SQL `LIKE %query%` nad `title` OR `url` (case-insensitive, escapování `%` a `_`). Bez `query` vrací vše.
 - Seznam uživatelů (krok 4) má i filtr `query` (contains v e-mailu, case-insensitive, `%`, `_` a `!` se escapují) a řazení `sort=pole[,asc|desc]` s whitelistem `id, email, role, createdAt`. Při řazení se přidává `id` jako tie-breaker, aby stránky byly stabilní. Obecný wrapper je `common/paging/PageResponse`.
 - Stránkování: `page` od 0, `size` výchozí 20 a maximum 100, řazení whitelistem polí. Odpověď `{ content, page, size, totalElements, totalPages }`.

@@ -1,0 +1,23 @@
+meta {
+  name: link update unknown id 404
+  type: http
+  seq: 66
+}
+
+put {
+  url: {{baseUrl}}/api/links/999999999
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+body:json {
+  {"title": "x", "url": "https://x.io"}
+}
+
+assert {
+  res.status: eq 404
+}

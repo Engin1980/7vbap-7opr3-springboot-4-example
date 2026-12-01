@@ -1,0 +1,28 @@
+meta {
+  name: link list (own only)
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{baseUrl}}/api/links?page=0&size=10&sort=createdAt,desc
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("paged shape and own link present", function () {
+    const b = res.getBody();
+    expect(b.content).to.be.an("array");
+    expect(b.totalElements).to.be.a("number");
+    expect(b.content.map(l => l.id)).to.include(bru.getVar("linkId"));
+  });
+}

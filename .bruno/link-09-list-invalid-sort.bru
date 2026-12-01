@@ -1,0 +1,19 @@
+meta {
+  name: link list invalid sort 400
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{baseUrl}}/api/links?sort=userId,asc
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,19 @@
+meta {
+  name: link delete foreign 404
+  type: http
+  seq: 64
+}
+
+delete {
+  url: {{baseUrl}}/api/links/{{linkId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+assert {
+  res.status: eq 404
+}

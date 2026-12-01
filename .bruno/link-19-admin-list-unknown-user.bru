@@ -1,0 +1,20 @@
+meta {
+  name: admin: links of unknown user 404
+  type: http
+  seq: 69
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/999999999/links
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq USER_NOT_FOUND
+}

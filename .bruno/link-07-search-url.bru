@@ -1,0 +1,25 @@
+meta {
+  name: link search by URL
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{baseUrl}}/api/links?query=docs.spring.io
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("found by url", function () {
+    expect(res.getBody().content.map(l => l.id)).to.include(bru.getVar("linkId"));
+  });
+}

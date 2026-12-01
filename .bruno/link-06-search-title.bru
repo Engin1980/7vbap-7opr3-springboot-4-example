@@ -1,0 +1,25 @@
+meta {
+  name: link search by title (case-insensitive)
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{baseUrl}}/api/links?query=SPRING%20boot
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("found by title", function () {
+    expect(res.getBody().content.map(l => l.id)).to.include(bru.getVar("linkId"));
+  });
+}

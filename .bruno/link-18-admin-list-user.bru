@@ -1,0 +1,27 @@
+meta {
+  name: admin: links of one user
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/{{linkOwnerId}}/links
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only that user", function () {
+    const c = res.getBody().content;
+    expect(c.length).to.be.greaterThan(0);
+    c.forEach(l => expect(l.userId).to.equal(bru.getVar("linkOwnerId")));
+  });
+}

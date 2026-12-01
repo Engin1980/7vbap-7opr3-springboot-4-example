@@ -1,0 +1,19 @@
+meta {
+  name: link create without token 401
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "x", "url": "https://x.io"}
+}
+
+assert {
+  res.status: eq 401
+}
