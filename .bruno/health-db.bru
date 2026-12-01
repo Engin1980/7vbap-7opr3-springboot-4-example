@@ -1,0 +1,22 @@
+meta {
+  name: health-db
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/health-db
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.connected: eq true
+}
+
+tests {
+  test("db responds with time", function () {
+    expect(res.getBody().responseTimeMs).to.be.a("number");
+  });
+}

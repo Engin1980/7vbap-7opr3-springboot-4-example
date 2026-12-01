@@ -37,13 +37,13 @@ Postup implementace:
    - [x] Bruno kolekce `.bruno/` + prostředí `local` + request `health`
    - [x] Přejmenování větve na `main`, `./mvnw verify`, commit
 2) Vytvoření kontejneru pro databázi + .env souboru, úprava application.properties aby zohlednil .env proměnné a stejně tak Springboot aby zohlednil .env proměnné. Udělat endpoint /health-db, který vrací příznak úspěšného připojení do DB + čas odpovědi db v ms.
-   - [ ] `docker-compose.yml` s MariaDB (volume, healthcheck, hodnoty z `.env`)
-   - [ ] `.env`, `.env.example`, `.env` v `.gitignore`
-   - [ ] `application.properties` s `${...}` proměnnými + `spring.config.import` pro `.env`
-   - [ ] Závislosti JPA, MariaDB driver
-   - [ ] `GET /health-db` vrací `connected` a `responseTimeMs`; při nedostupné DB smysluplný stav (`503`)
-   - [ ] Bruno request `health-db`
-   - [ ] Ověření, commit
+   - [x] `docker-compose.yml` s MariaDB (volume, healthcheck, hodnoty z `.env`)
+   - [x] `.env`, `.env.example`, `.env` v `.gitignore`
+   - [x] `application.properties` s `${...}` proměnnými + `spring.config.import` pro `.env`
+   - [x] Závislosti JPA, MariaDB driver
+   - [x] `GET /health-db` vrací `connected` a `responseTimeMs`; při nedostupné DB smysluplný stav (`503`)
+   - [x] Bruno request `health-db`
+   - [x] Ověření, commit
 3) Připojení databáze - entita uživatele (AppUser) + repository; endpointy na přidání uživatele a vrácení všech uživatelů. Při přidávání uživatelů zatím neřešit hash hesla - ukládat například prázdné. Správu db dělat přes FlyWay migrační skripty.
    - [ ] Závislosti Flyway (+ MariaDB modul), `ddl-auto=validate`, `open-in-view=false`
    - [ ] Migrace `V1__create_app_user.sql` (`id`, `email` unique, `password_hash`, `role`, `created_at`)
@@ -183,8 +183,9 @@ Po implementaci každého kroku udělat commit do GIT.
 
 ### Konfigurace a prostředí
 - `application.properties` čte proměnné přes `${DB_URL}` apod. Spring Boot načítá `.env` přes `spring.config.import=optional:file:.env[.properties]`.
+- Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 8 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
 - Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 8 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
-- Proměnné: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+- Proměnné: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 - Krok 8: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
 
 ### Bruno
