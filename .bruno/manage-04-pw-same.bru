@@ -1,0 +1,24 @@
+meta {
+  name: manage pw: new equals current 400
+  type: http
+  seq: 104
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/password
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{pwToken}}
+}
+
+body:json {
+  {"currentPassword": "Passw0rdX", "newPassword": "Passw0rdX"}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq PASSWORD_UNCHANGED
+}

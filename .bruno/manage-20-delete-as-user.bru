@@ -1,0 +1,19 @@
+meta {
+  name: manage admin-delete: as USER 403
+  type: http
+  seq: 120
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/users/{{victimId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{pwToken}}
+}
+
+assert {
+  res.status: eq 403
+}

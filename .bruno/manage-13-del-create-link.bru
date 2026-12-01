@@ -1,0 +1,23 @@
+meta {
+  name: manage delete-self: create a link (removed together with the user)
+  type: http
+  seq: 113
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{delToken}}
+}
+
+body:json {
+  {"title": "to be removed", "url": "https://example.com/removed"}
+}
+
+assert {
+  res.status: eq 201
+}

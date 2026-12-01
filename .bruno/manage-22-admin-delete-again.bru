@@ -1,0 +1,20 @@
+meta {
+  name: manage admin-delete: again 404
+  type: http
+  seq: 122
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/users/{{victimId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq USER_NOT_FOUND
+}

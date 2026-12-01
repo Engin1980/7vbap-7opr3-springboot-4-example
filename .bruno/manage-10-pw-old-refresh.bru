@@ -1,0 +1,23 @@
+meta {
+  name: manage pw: old refresh token revoked 401
+  type: http
+  seq: 110
+}
+
+post {
+  url: {{baseUrl}}/api/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {"refreshToken": "placeholder"}
+}
+
+script:pre-request {
+  req.setBody({ refreshToken: bru.getVar("pwRefresh") });
+}
+
+assert {
+  res.status: eq 401
+}

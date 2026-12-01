@@ -1,0 +1,23 @@
+meta {
+  name: manage delete-self: delete 204
+  type: http
+  seq: 115
+}
+
+delete {
+  url: {{baseUrl}}/api/users/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{delToken}}
+}
+
+body:json {
+  {"password": "Passw0rdX"}
+}
+
+assert {
+  res.status: eq 204
+}

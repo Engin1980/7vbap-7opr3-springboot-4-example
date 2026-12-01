@@ -35,13 +35,21 @@ public class AdminSeeder implements ApplicationRunner {
 
   @Override
   public void run(ApplicationArguments args) {
+    seed();
+    if (repository.countByRole(AppUserRole.ADMIN) == 0) {
+      log.warn("No administrator exists in the database. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart, "
+          + "otherwise nobody can use the /api/admin endpoints. The system must always have at least one administrator.");
+    }
+  }
+
+  private void seed() {
     if (email.isBlank() || password.isBlank()) {
       log.info("Admin seed skipped: ADMIN_EMAIL / ADMIN_PASSWORD are not set");
       return;
     }
     String normalized = email.trim().toLowerCase(Locale.ROOT);
     if (repository.existsByEmail(normalized)) {
-      log.info("Admin seed skipped: administrator already exists");
+      log.info("Admin seed skipped: user with ADMIN_EMAIL already exists");
       return;
     }
     AppUser admin = new AppUser();
@@ -49,6 +57,8 @@ public class AdminSeeder implements ApplicationRunner {
     admin.setPasswordHash(passwordEncoder.encode(password));
     admin.setRole(AppUserRole.ADMIN);
     repository.save(admin);
-    log.info("Administrator account was created from configuration");
+    log.warn("Administrator account was created from ADMIN_EMAIL / ADMIN_PASSWORD in the configuration. "
+        + "Change its password after the first login. The system must always have at least one administrator. "
+        + "If this seeded administrator is deleted, it is created again on the next startup.");
   }
 }

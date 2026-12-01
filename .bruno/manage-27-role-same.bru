@@ -1,0 +1,24 @@
+meta {
+  name: manage role: same role again is idempotent
+  type: http
+  seq: 127
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{roleUserId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"role": "ADMIN"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq ADMIN
+}

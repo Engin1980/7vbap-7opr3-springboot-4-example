@@ -1,0 +1,23 @@
+meta {
+  name: manage delete-self: old access token of deleted user 401
+  type: http
+  seq: 117
+}
+
+post {
+  url: {{baseUrl}}/api/links
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{delToken}}
+}
+
+body:json {
+  {"title": "x", "url": "https://x.io"}
+}
+
+assert {
+  res.status: eq 401
+}

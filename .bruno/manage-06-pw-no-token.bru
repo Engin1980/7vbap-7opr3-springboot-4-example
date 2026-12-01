@@ -1,0 +1,19 @@
+meta {
+  name: manage pw: without token 401
+  type: http
+  seq: 106
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/password
+  body: json
+  auth: none
+}
+
+body:json {
+  {"currentPassword": "Passw0rdX", "newPassword": "NewPassw0rd"}
+}
+
+assert {
+  res.status: eq 401
+}

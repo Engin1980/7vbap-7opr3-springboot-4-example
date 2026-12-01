@@ -1,0 +1,23 @@
+meta {
+  name: manage pw: change password 204
+  type: http
+  seq: 107
+}
+
+put {
+  url: {{baseUrl}}/api/users/me/password
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{pwToken}}
+}
+
+body:json {
+  {"currentPassword": "Passw0rdX", "newPassword": "NewPassw0rd"}
+}
+
+assert {
+  res.status: eq 204
+}

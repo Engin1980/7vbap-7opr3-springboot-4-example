@@ -1,0 +1,24 @@
+meta {
+  name: manage role: promote to ADMIN
+  type: http
+  seq: 126
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{roleUserId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"role": "ADMIN"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq ADMIN
+}

@@ -1,0 +1,19 @@
+meta {
+  name: manage admin-delete: admin deletes user 204
+  type: http
+  seq: 121
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/users/{{victimId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 204
+}

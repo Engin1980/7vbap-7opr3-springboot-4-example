@@ -31,7 +31,7 @@ public interface FavoriteLinkRepository extends JpaRepository<FavoriteLink, Long
   int deleteByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
   /** Single atomic UPDATE (no read-modify-write), so concurrent opens are never lost. */
-  @Modifying(clearAutomatically = true)
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query("update FavoriteLink l set l.clickCount = l.clickCount + 1 where l.id = :id and l.userId = :userId")
   int incrementClickCount(@Param("id") Long id, @Param("userId") Long userId);
 }

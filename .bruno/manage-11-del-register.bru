@@ -1,0 +1,24 @@
+meta {
+  name: manage delete-self: register user
+  type: http
+  seq: 111
+}
+
+post {
+  url: {{baseUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  bru.setVar("delEmail", "del-" + Date.now() + "@example.com");
+  req.setBody({ email: bru.getVar("delEmail"), password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 201
+}

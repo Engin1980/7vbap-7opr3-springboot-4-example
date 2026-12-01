@@ -1,0 +1,27 @@
+meta {
+  name: manage delete-self: login (stores delToken)
+  type: http
+  seq: 112
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("delEmail"), password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("delToken", res.body.accessToken);
+}

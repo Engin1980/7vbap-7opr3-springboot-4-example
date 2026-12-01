@@ -1,0 +1,24 @@
+meta {
+  name: manage role: own role 409
+  type: http
+  seq: 129
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{adminId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"role": "USER"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq CANNOT_CHANGE_OWN_ROLE
+}

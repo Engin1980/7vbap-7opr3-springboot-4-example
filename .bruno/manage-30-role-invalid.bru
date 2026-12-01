@@ -1,0 +1,23 @@
+meta {
+  name: manage role: invalid role value 400
+  type: http
+  seq: 130
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{roleUserId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"role": "SUPER"}
+}
+
+assert {
+  res.status: eq 400
+}

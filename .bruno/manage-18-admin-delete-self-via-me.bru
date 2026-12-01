@@ -1,0 +1,24 @@
+meta {
+  name: manage delete-self: admin cannot 409
+  type: http
+  seq: 118
+}
+
+delete {
+  url: {{baseUrl}}/api/users/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"password": "{{adminPassword}}"}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq ADMIN_CANNOT_DELETE_SELF
+}

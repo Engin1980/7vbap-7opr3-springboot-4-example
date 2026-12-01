@@ -102,18 +102,18 @@ Postup implementace:
    - [x] Ověření, commit
 
 9) Správa uživatelů: doplnění chybějících operací nad uživatelem. Přihlášený uživatel může změnit své heslo a smazat sám sebe (e-mail se nemění). Administrátor může smazat jiného uživatele (ne sebe) a změnit mu roli (povýšit na admina nebo roli admina odebrat, ne sobě). Vždy musí zůstat alespoň jeden admin. Jiné úpravy cizího uživatele admin nedělá.
-   - [ ] `PUT /api/users/me/password` (`api/user/changepassword`): tělo `currentPassword` + `newPassword`, stejná pravidla síly jako při registraci, nové heslo se musí lišit od současného, špatné současné heslo `401`
-   - [ ] Po změně hesla zneplatnit všechny refresh tokeny uživatele (`RefreshTokenService.revokeAll`), `204`
-   - [ ] `DELETE /api/users/me` (`api/user/deleteself`): tělo `password`, špatné heslo `401`, admin se takto smazat nemůže (`409 ADMIN_CANNOT_DELETE_SELF`), `204`
-   - [ ] `DELETE /api/admin/users/{id}` (`api/user/delete`): jen `ADMIN`, nelze smazat sám sebe (`409 CANNOT_DELETE_SELF`), neexistující uživatel `404`, jiný admin smazat lze, `204`
-   - [ ] `PUT /api/admin/users/{id}/role` (`api/user/changerole`): tělo `role` (`USER` nebo `ADMIN`), jen `ADMIN`, vrací `200` s uživatelem, neexistující uživatel `404`, vlastní roli měnit nelze (`409 CANNOT_CHANGE_OWN_ROLE`), nastavení stejné role je idempotentní `200`
-   - [ ] Pojistka „vždy alespoň jeden admin": odebrání role poslednímu adminovi i smazání posledního admina vrací `409 LAST_ADMIN_REQUIRED` (kontrola počtu adminů v DB, ve stejné transakci se zámkem proti souběhu)
-   - [ ] Po změně role zneplatnit refresh tokeny cílového uživatele, aby se nová role projevila co nejdřív
-   - [ ] Smazání uživatele kaskádově odstraní jeho refresh tokeny a odkazy (FK `ON DELETE CASCADE`), ověřit v DB
-   - [ ] Přístup po smazání: use case, který potřebuje uživatele z DB, vrací `401`, pokud už neexistuje (access token smazaného uživatele platí do expirace)
-   - [ ] `AdminSeeder` při startu loguje `WARN`: (a) když seed admina vytvoří (účet z `.env`, změnit heslo, vždy musí existovat alespoň jeden admin, smazaný seedovaný admin se při dalším startu vytvoří znovu), (b) když po seedu v DB není žádný admin (`ADMIN_EMAIL`/`ADMIN_PASSWORD` nejsou nastaveny). Bez e-mailu a hesla v logu
-   - [ ] Bruno: změna hesla (nové přihlášení, staré heslo `401`, starý refresh token `401`), smazání sebe (špatné heslo `401`, správné `204`, pak login `401`), admin maže uživatele (`204`, `404`, sebe `409`), admin mění roli (povýšení, odebrání, sobě `409`, poslednímu adminovi `409`), USER na admin endpointu `403`
-   - [ ] Ověření, commit
+   - [x] `PUT /api/users/me/password` (`api/user/changepassword`): tělo `currentPassword` + `newPassword`, stejná pravidla síly jako při registraci, nové heslo se musí lišit od současného, špatné současné heslo `401`
+   - [x] Po změně hesla zneplatnit všechny refresh tokeny uživatele (`RefreshTokenService.revokeAll`), `204`
+   - [x] `DELETE /api/users/me` (`api/user/deleteself`): tělo `password`, špatné heslo `401`, admin se takto smazat nemůže (`409 ADMIN_CANNOT_DELETE_SELF`), `204`
+   - [x] `DELETE /api/admin/users/{id}` (`api/user/delete`): jen `ADMIN`, nelze smazat sám sebe (`409 CANNOT_DELETE_SELF`), neexistující uživatel `404`, jiný admin smazat lze, `204`
+   - [x] `PUT /api/admin/users/{id}/role` (`api/user/changerole`): tělo `role` (`USER` nebo `ADMIN`), jen `ADMIN`, vrací `200` s uživatelem, neexistující uživatel `404`, vlastní roli měnit nelze (`409 CANNOT_CHANGE_OWN_ROLE`), nastavení stejné role je idempotentní `200`
+   - [x] Pojistka „vždy alespoň jeden admin": odebrání role poslednímu adminovi i smazání posledního admina vrací `409 LAST_ADMIN_REQUIRED` (kontrola počtu adminů v DB, ve stejné transakci se zámkem proti souběhu)
+   - [x] Po změně role zneplatnit refresh tokeny cílového uživatele, aby se nová role projevila co nejdřív
+   - [x] Smazání uživatele kaskádově odstraní jeho refresh tokeny a odkazy (FK `ON DELETE CASCADE`), ověřit v DB
+   - [x] Přístup po smazání: use case, který potřebuje uživatele z DB, vrací `401`, pokud už neexistuje (access token smazaného uživatele platí do expirace)
+   - [x] `AdminSeeder` při startu loguje `WARN`: (a) když seed admina vytvoří (účet z `.env`, změnit heslo, vždy musí existovat alespoň jeden admin, smazaný seedovaný admin se při dalším startu vytvoří znovu), (b) když po seedu v DB není žádný admin (`ADMIN_EMAIL`/`ADMIN_PASSWORD` nejsou nastaveny). Bez e-mailu a hesla v logu
+   - [x] Bruno: změna hesla (nové přihlášení, staré heslo `401`, starý refresh token `401`), smazání sebe (špatné heslo `401`, správné `204`, pak login `401`), admin maže uživatele (`204`, `404`, sebe `409`), admin mění roli (povýšení, idempotence, odebrání, sobě `409`, neplatná role `400`, neznámý uživatel `404`), USER na admin endpointu `403`. Scénář „poslední admin" Bruno nepokryje (potřebuje dva adminy a zastaralý token, ověřeno ručně přes `curl`), protože by při přerušení běhu mohl zanechat DB bez admina
+   - [x] Ověření, commit
 
 10) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
    - [ ] Mailpit v `docker-compose.yml`; SMTP proměnné v `.env` a `.env.example`
@@ -231,6 +231,9 @@ Po implementaci každého kroku udělat commit do GIT.
 - Po změně role se zneplatní refresh tokeny cílového uživatele. Nová role se pak projeví po novém přihlášení (access token nese starou roli až do expirace).
 - `AdminSeeder` při startu loguje varování (`WARN`): při vytvoření seedovaného admina upozorní, že účet pochází z `.env` (změnit heslo), že musí vždy existovat alespoň jeden admin a že smazaný seedovaný admin se při dalším startu vytvoří znovu. Další `WARN` vznikne, pokud po seedu není v DB žádný admin (není nastaveno `ADMIN_EMAIL`/`ADMIN_PASSWORD`). V logu není e-mail ani heslo.
 - Smazání i změna role se logují bez e-mailu, jen s id uživatele.
+- Implementace kroku 9: balíčky `api/user/changepassword`, `deleteself`, `delete` (admin) a `changerole` (admin), sdílená logika hesel je v `services/PasswordService` (hash, kontrola 72 bajtů, porovnání), používá ji i registrace. `AppUserRepository.findAllByRole` zamyká řádky adminů (`PESSIMISTIC_WRITE`).
+- Pozor na JPA: `@Modifying` dotazy s `clearAutomatically` mažou persistence context a zahodily by neuložené změny entity (např. nový hash hesla), proto mají i `flushAutomatically = true`. Chyba se projevila právě u změny hesla a byla odhalena testem „staré heslo už nefunguje".
+- Ověřeno: změna hesla (staré heslo a refresh token `401`, nové heslo funguje), smazání sebe (odkazy, refresh tokeny i uživatel zmizí z DB, zastaralý access token `401`), admin maže a mění role, pravidla „ne sám sobě" a `LAST_ADMIN_REQUIRED` (scénář: admin B degraduje A, zastaralý token A pak nemůže degradovat ani smazat B). Varování seederu při vytvoření admina ověřeno, varování „žádný admin v DB" ověřeno nebylo (vyžaduje prázdnou DB).
 
 ### Potvrzení e-mailu (krok 10)
 - Registrace uloží uživatele s `email_verified = false`, vygeneruje náhodný token (min. 32 B, kryptograficky silný), uloží jeho hash a pošle e-mail s odkazem `${APP_BASE_URL}/api/auth/verify-email?token=...`. Platnost tokenu výchozí 24 h (`EMAIL_VERIFICATION_TTL_HOURS`).

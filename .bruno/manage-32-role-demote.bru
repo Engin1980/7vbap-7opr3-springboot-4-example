@@ -1,0 +1,24 @@
+meta {
+  name: manage role: demote back to USER
+  type: http
+  seq: 132
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{roleUserId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {"role": "USER"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.role: eq USER
+}

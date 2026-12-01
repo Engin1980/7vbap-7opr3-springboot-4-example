@@ -1,0 +1,28 @@
+meta {
+  name: manage pw: login (stores pwToken and pwRefresh)
+  type: http
+  seq: 102
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("pwEmail"), password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("pwToken", res.body.accessToken);
+  bru.setVar("pwRefresh", res.body.refreshToken);
+}

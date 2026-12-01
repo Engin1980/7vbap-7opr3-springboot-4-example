@@ -1,0 +1,27 @@
+meta {
+  name: manage admin-delete: register victim (stores victimId)
+  type: http
+  seq: 119
+}
+
+post {
+  url: {{baseUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com", "password": "Passw0rdX"}
+}
+
+script:pre-request {
+  req.setBody({ email: "victim-" + Date.now() + "@example.com", password: "Passw0rdX" });
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("victimId", res.body.id);
+}

@@ -1,0 +1,23 @@
+meta {
+  name: manage role: as USER 403
+  type: http
+  seq: 125
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/{{roleUserId}}/role
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{pwToken}}
+}
+
+body:json {
+  {"role": "ADMIN"}
+}
+
+assert {
+  res.status: eq 403
+}
