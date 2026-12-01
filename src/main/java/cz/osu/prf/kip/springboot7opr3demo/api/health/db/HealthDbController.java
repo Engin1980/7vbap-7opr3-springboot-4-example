@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.health;
+package cz.osu.prf.kip.springboot7opr3demo.api.health.db;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

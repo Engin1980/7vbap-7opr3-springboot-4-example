@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.user;
+package cz.osu.prf.kip.springboot7opr3demo.api.user.list;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ public class AppUserListUseCase {
   }
 
   @Transactional(readOnly = true)
-  public List<AppUserResponse> processList() {
-    return repository.findAllByOrderByIdAsc().stream().map(AppUserResponse::from).toList();
+  public List<AppUserListResponse> processList() {
+    return repository.findAllByOrderByIdAsc().stream().map(AppUserListResponse::from).toList();
   }
 }

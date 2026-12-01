@@ -30,7 +30,7 @@ Postup implementace:
 
 1) základní jádro aplikace + jednoduchý /health endpoint, swagger + Bruno skript na spuštění.
    - [x] Úprava `pom.xml`: Java 25, závislosti web, validation, springdoc-openapi
-   - [x] Struktura balíčků (`common`, `api/health`) a `application.properties`
+   - [x] Struktura balíčků (`common`, `api/health/live`) a `application.properties`
    - [x] `GET /health` (HealthController, HealthUseCase, HealthResponse)
    - [x] Swagger UI dostupné na `/swagger-ui.html`
    - [x] Základ global exception handlingu (jednotný chybový objekt)
@@ -112,7 +112,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Java 25, Spring Boot 4.2, Maven (wrapper je již v projektu), MariaDB, Flyway, springdoc-openapi (Swagger UI), jjwt (nebo ekvivalent) pro JWT, BCrypt ze Spring Security.
 - Kód (třídy, endpointy, chybové kódy, názvy sloupců) anglicky. Dokumentace (plan, README) česky.
 - Základní balíček: `cz.osu.prf.kip.springboot7opr3demo`. Struktura balíčků (závazná):
-  - `api/<feature>/` (např. `api/health`, `api/user`, `api/auth`, `api/link`, `api/admin`): **všechno kolem controlleru**, tedy `XxxController`, `XxxRequest`, `XxxResponse` a `XxxUseCase` (VSA, jedna funkce = jeden controller + jeho use case). Žádné controllery mimo `api/`.
+  - `api/<domena>/<akce>/` (např. `api/health/live`, `api/health/db`, `api/user/create`, `api/user/list`, `api/auth/login`, `api/link/open`): **každý endpoint má vlastní balíček** s `XxxController`, `XxxRequest`, `XxxResponse` a `XxxUseCase` (VSA, jedna funkce = jeden controller + jeho use case). Response se mezi endpointy nesdílí, každý má svůj. Žádné controllery mimo `api/`.
   - `model/`: JPA entity a repository (`AppUser`, `AppUserRepository`, ...).
   - `services/`: univerzální služby bokem, které mohou sloužit různým use casům napříč celou aplikací (např. `EmailSender`, `JwtService`, `PasswordService`). `UseCase` do `services/` nepatří, ten vždy zůstává v `api/<feature>/` u svého controlleru. Službu tedy vytvářím, jen když dává smysl ji sdílet nebo oddělit.
   - `common/`: průřezové věci bez doménové logiky (global exception handling, security konfigurace, obecná konfigurace).

@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.user;
+package cz.osu.prf.kip.springboot7opr3demo.api.user.create;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.user;
+package cz.osu.prf.kip.springboot7opr3demo.api.user.list;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class AppUserListController {
 
   @GetMapping("/api/admin/users")
   @Operation(summary = "List all users (pagination arrives in step 4)")
-  public List<AppUserResponse> list() {
+  public List<AppUserListResponse> list() {
     return useCase.processList();
   }
 }

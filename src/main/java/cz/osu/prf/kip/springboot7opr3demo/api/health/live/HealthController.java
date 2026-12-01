@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.health;
+package cz.osu.prf.kip.springboot7opr3demo.api.health.live;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

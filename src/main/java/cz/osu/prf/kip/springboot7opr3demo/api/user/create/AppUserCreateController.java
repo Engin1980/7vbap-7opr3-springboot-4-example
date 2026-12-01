@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.user;
+package cz.osu.prf.kip.springboot7opr3demo.api.user.create;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +23,7 @@ public class AppUserCreateController {
   @PostMapping("/api/admin/users")
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(summary = "Create a user (no password yet)")
-  public AppUserResponse create(@Valid @RequestBody AppUserCreateRequest request) {
+  public AppUserCreateResponse create(@Valid @RequestBody AppUserCreateRequest request) {
     return useCase.processCreate(request);
   }
 }

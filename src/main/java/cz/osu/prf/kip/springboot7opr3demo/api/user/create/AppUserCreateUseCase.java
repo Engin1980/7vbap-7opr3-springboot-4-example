@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.user;
+package cz.osu.prf.kip.springboot7opr3demo.api.user.create;
 
 import java.util.Locale;
 
@@ -19,7 +19,7 @@ public class AppUserCreateUseCase {
   }
 
   @Transactional
-  public AppUserResponse processCreate(AppUserCreateRequest request) {
+  public AppUserCreateResponse processCreate(AppUserCreateRequest request) {
     String email = request.email().trim().toLowerCase(Locale.ROOT);
     if (repository.existsByEmail(email)) {
       throw new ConflictException("EMAIL_ALREADY_EXISTS", "User with this email already exists");
@@ -27,6 +27,6 @@ public class AppUserCreateUseCase {
     AppUser user = new AppUser();
     user.setEmail(email);
     // Step 3: password hash is intentionally left empty (bcrypt arrives in step 5).
-    return AppUserResponse.from(repository.saveAndFlush(user));
+    return AppUserCreateResponse.from(repository.saveAndFlush(user));
   }
 }

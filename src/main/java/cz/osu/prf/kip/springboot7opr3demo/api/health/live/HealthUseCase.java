@@ -1,4 +1,4 @@
-package cz.osu.prf.kip.springboot7opr3demo.api.health;
+package cz.osu.prf.kip.springboot7opr3demo.api.health.live;
 
 import java.time.Instant;
 
