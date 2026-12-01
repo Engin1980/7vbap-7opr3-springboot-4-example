@@ -1,0 +1,31 @@
+meta {
+  name: mail: read the e-mail in Mailpit (stores mailToken)
+  type: http
+  seq: 203
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{mailEmail}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(500); // the e-mail is sent asynchronously
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: eq 1
+}
+
+tests {
+  test("confirmation e-mail has the right subject and a token link", async function () {
+    const msg = res.getBody().messages[0];
+    expect(msg.Subject).to.equal("Confirm your e-mail address");
+    const full = await bru.sendRequest({ method: "GET", url: bru.getEnvVar("mailpitUrl") + "/api/v1/message/" + msg.ID });
+    const match = /\/api\/auth\/verify-email\?token=([A-Za-z0-9_-]+)/.exec(full.data.Text);
+    expect(match).to.not.equal(null);
+    bru.setVar("mailToken", match[1]);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: mail: verify (POST) 200
+  type: http
+  seq: 206
+}
+
+post {
+  url: {{baseUrl}}/api/auth/verify-email
+  body: json
+  auth: none
+}
+
+body:json {
+  {"token": "placeholder"}
+}
+
+script:pre-request {
+  req.setBody({ token: bru.getVar("mailToken") });
+}
+
+assert {
+  res.status: eq 200
+  res.body.verified: eq true
+  res.body.alreadyVerified: eq false
+}

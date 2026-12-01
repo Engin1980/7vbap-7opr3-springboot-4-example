@@ -1,0 +1,23 @@
+meta {
+  name: mail: resend for an already confirmed address sends nothing
+  type: http
+  seq: 214
+}
+
+post {
+  url: {{baseUrl}}/api/auth/resend-verification
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "placeholder@example.com"}
+}
+
+script:pre-request {
+  req.setBody({ email: bru.getVar("mailEmail") });
+}
+
+assert {
+  res.status: eq 202
+}

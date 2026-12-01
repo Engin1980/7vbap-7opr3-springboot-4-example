@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import cz.osu.prf.kip.springboot7opr3demo.common.error.ForbiddenException;
 import cz.osu.prf.kip.springboot7opr3demo.common.error.UnauthorizedException;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUser;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUserRepository;
@@ -48,19 +49,29 @@ public class AuthRefreshUseCase {
     }
 
     // 3) an already used token means it may have been stolen: revoke the whole "family"
-    if (stored.isRevoked() || !refreshTokenService.revokeIfActive(stored)) {
-      refreshTokenService.revokeAll(userId);
-      log.warn("Refresh token reuse detected for userId={}, all refresh tokens were revoked", userId);
-      throw new UnauthorizedException("REFRESH_TOKEN_REUSED", "Refresh token was already used");
+    if (stored.isRevoked()) {
+      throw reuse(userId);
     }
 
-    // 4) the user must still exist
+    // 4) the user must still exist and have a confirmed e-mail (checked before the token is consumed)
     AppUser user = userRepository.findById(userId).orElseThrow(AuthRefreshUseCase::invalid);
+    if (!user.isEmailVerified()) {
+      throw new ForbiddenException("EMAIL_NOT_VERIFIED", "E-mail address is not confirmed yet");
+    }
+    if (!refreshTokenService.revokeIfActive(stored)) { // lost a race with a concurrent refresh
+      throw reuse(userId);
+    }
 
     // 5) rotation: new access token + new refresh token (the old one is revoked above)
     return new AuthRefreshResponse(
         jwtService.createAccessToken(user), "Bearer", jwtService.getAccessTtlSeconds(),
         refreshTokenService.issue(user), jwtService.getRefreshTtlSeconds());
+  }
+
+  private UnauthorizedException reuse(Long userId) {
+    refreshTokenService.revokeAll(userId);
+    log.warn("Refresh token reuse detected for userId={}, all refresh tokens were revoked", userId);
+    return new UnauthorizedException("REFRESH_TOKEN_REUSED", "Refresh token was already used");
   }
 
   private static UnauthorizedException invalid() {

@@ -48,6 +48,16 @@ public class GlobalExceptionHandler {
     return build(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage(), request, List.of());
   }
 
+  @ExceptionHandler(ForbiddenException.class)
+  ResponseEntity<ApiError> handleForbidden(ForbiddenException ex, WebRequest request) {
+    return build(HttpStatus.FORBIDDEN, ex.getCode(), ex.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(GoneException.class)
+  ResponseEntity<ApiError> handleGone(GoneException ex, WebRequest request) {
+    return build(HttpStatus.GONE, ex.getCode(), ex.getMessage(), request, List.of());
+  }
+
   @ExceptionHandler(NotFoundException.class)
   ResponseEntity<ApiError> handleNotFoundException(NotFoundException ex, WebRequest request) {
     return build(HttpStatus.NOT_FOUND, ex.getCode(), ex.getMessage(), request, List.of());

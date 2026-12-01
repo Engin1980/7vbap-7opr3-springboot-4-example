@@ -1,0 +1,20 @@
+meta {
+  name: unknown path with token 404
+  type: http
+  seq: 199
+}
+
+get {
+  url: {{baseUrl}}/does-not-exist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq NOT_FOUND
+}

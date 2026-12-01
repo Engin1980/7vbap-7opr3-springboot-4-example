@@ -26,6 +26,7 @@ public class AppUserCreateUseCase {
     }
     AppUser user = new AppUser();
     user.setEmail(email);
+    user.setEmailVerified(true); // created by an administrator, no e-mail confirmation
     // Step 3: password hash is intentionally left empty (bcrypt arrives in step 5).
     return AppUserCreateResponse.from(repository.saveAndFlush(user));
   }

@@ -36,6 +36,9 @@ public class AppUser {
   @Column(nullable = false)
   private AppUserRole role = AppUserRole.USER;
 
+  @Column(name = "email_verified", nullable = false)
+  private boolean emailVerified;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 

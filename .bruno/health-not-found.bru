@@ -1,5 +1,5 @@
 meta {
-  name: unknown path returns unified error
+  name: unknown path without token 401
   type: http
   seq: 2
 }
@@ -10,7 +10,12 @@ get {
   auth: none
 }
 
+docs {
+  Since step 6 everything except the public endpoints requires a token, so an unknown path answers 401
+  for anonymous callers. The 404 case is covered by notfound-authenticated.
+}
+
 assert {
-  res.status: eq 404
-  res.body.code: eq NOT_FOUND
+  res.status: eq 401
+  res.body.code: eq UNAUTHORIZED
 }

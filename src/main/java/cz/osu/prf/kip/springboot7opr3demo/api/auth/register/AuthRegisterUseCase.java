@@ -9,6 +9,7 @@ import cz.osu.prf.kip.springboot7opr3demo.common.error.ConflictException;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUser;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUserRepository;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUserRole;
+import cz.osu.prf.kip.springboot7opr3demo.services.EmailVerificationService;
 import cz.osu.prf.kip.springboot7opr3demo.services.PasswordService;
 
 @Service
@@ -16,10 +17,13 @@ public class AuthRegisterUseCase {
 
   private final AppUserRepository repository;
   private final PasswordService passwordService;
+  private final EmailVerificationService verificationService;
 
-  public AuthRegisterUseCase(AppUserRepository repository, PasswordService passwordService) {
+  public AuthRegisterUseCase(AppUserRepository repository, PasswordService passwordService,
+      EmailVerificationService verificationService) {
     this.repository = repository;
     this.passwordService = passwordService;
+    this.verificationService = verificationService;
   }
 
   @Transactional
@@ -33,6 +37,10 @@ public class AuthRegisterUseCase {
     user.setEmail(email);
     user.setPasswordHash(passwordService.hash(request.password()));
     user.setRole(AppUserRole.USER);
-    return AuthRegisterResponse.from(repository.saveAndFlush(user));
+    AppUser saved = repository.saveAndFlush(user);
+    // Creates the confirmation token; the e-mail is sent after this transaction commits (and a failure
+    // of the SMTP server never breaks the registration).
+    verificationService.issueAndSend(saved);
+    return AuthRegisterResponse.from(saved);
   }
 }

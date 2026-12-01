@@ -116,16 +116,17 @@ Postup implementace:
    - [x] Ověření, commit
 
 10) Potvrzení registrace e-mailem: při registraci se uživateli pošle potvrzovací e-mail s odkazem, který musí uživatel potvrdit. Přidat odpovídající endpointy (potvrzení, opětovné odeslání). Nastavení SMTP je v .env souboru. Do té doby se uživatel nemůže přihlásit.
-   - [ ] Mailpit v `docker-compose.yml`; SMTP proměnné v `.env` a `.env.example`
-   - [ ] Závislost `spring-boot-starter-mail`, konfigurace z `.env`
-   - [ ] Migrace: `app_user.email_verified`, tabulka `email_verification_token`
-   - [ ] `EmailSender` + šablona e-mailu s odkazem (`APP_BASE_URL`), odeslání mimo transakci/asynchronně
-   - [ ] Registrace vytvoří token a pošle e-mail; chyba SMTP neshodí registraci
-   - [ ] `POST` a `GET /api/auth/verify-email` (chyby `400`, `410`, idempotence)
-   - [ ] `POST /api/auth/resend-verification` (`202`, limit četnosti)
-   - [ ] Login a refresh odmítnou neověřeného uživatele (`403 EMAIL_NOT_VERIFIED`)
-   - [ ] Bruno: celý průběh přes Mailpit API (registrace, přečtení tokenu, potvrzení, login)
-   - [ ] Ověření, commit
+   - [x] Mailpit v `docker-compose.yml`; SMTP proměnné v `.env` a `.env.example`
+   - [x] Závislost `spring-boot-starter-mail`, konfigurace z `.env`
+   - [x] Migrace: `app_user.email_verified`, tabulka `email_verification_token`
+   - [x] `EmailSender` + šablona e-mailu s odkazem (`APP_BASE_URL`), odeslání mimo transakci/asynchronně
+   - [x] Registrace vytvoří token a pošle e-mail; chyba SMTP neshodí registraci
+   - [x] `POST` a `GET /api/auth/verify-email` (chyby `400`, `410`, idempotence)
+   - [x] `POST /api/auth/resend-verification` (`202`, limit četnosti)
+   - [x] Login a refresh odmítnou neověřeného uživatele (`403 EMAIL_NOT_VERIFIED`)
+   - [x] Bruno: celý průběh přes Mailpit API (registrace, přečtení tokenu, potvrzení, login). Expirovaný token (`410`) Bruno nepokryje, protože vyžaduje zásah do DB, ověřeno ručně
+   - [x] Stávající Bruno requesty s registrací potvrzují e-mail automaticky pomocným requestem `helper-confirm-email` (čte Mailpit API)
+   - [x] Ověření, commit
 
 Po implementaci každého kroku udělat commit do GIT.
 
@@ -243,6 +244,9 @@ Po implementaci každého kroku udělat commit do GIT.
 - `GET verify-email` je záměrná výjimka z pravidla o `GET` čtení: je to cíl odkazu v e-mailu a nelze z něj poslat JSON tělo. Stejnou logiku sdílí s `POST` stejný use case.
 - Odeslání e-mailu nesmí shodit registraci: chyba SMTP se zaloguje a uživatel může použít `resend-verification`. Odesílání může běžet asynchronně (`@Async`).
 - Závislost `spring-boot-starter-mail`. Pro vývoj běží testovací SMTP server (Mailpit) jako další služba v `docker-compose.yml` (SMTP `1025`, web UI `8025`).
+- Implementace kroku 10: `EmailVerificationService` (token 256 bitů, uložen jako SHA-256 hash, starší nepoužité tokeny se při vydání nového smažou) a `EmailSender` ve `services/`. E-mail se odesílá událostí `VerificationEmailEvent` až po commitu transakce (`@TransactionalEventListener(AFTER_COMMIT)`) a asynchronně (`@Async`). Selhání SMTP se zaloguje jen jako id uživatele a typ chyby (zpráva výjimky by mohla obsahovat adresu) a registraci nezruší. `AuthVerifyEmailUseCase` sdílí `POST` a `GET` controller v `api/auth/verifyemail`.
+- Přihlášení neověřeného uživatele vrací `403 EMAIL_NOT_VERIFIED` až po kontrole hesla (špatné heslo je pořád `401`), takže nelze zjišťovat, které e-maily existují. Refresh vrací `403` ještě před spotřebováním tokenu. Uživatelé z doby před migrací `V5`, seedovaný admin a uživatelé vytvoření adminem (`POST /api/admin/users`) jsou ověření rovnou.
+- Odkaz v e-mailu obsahuje token v query stringu. Ten se nikdy neloguje (log obsahuje cestu bez query).
 
 ### Chyby (global exception handling)
 - `@RestControllerAdvice` vrací jednotný objekt `{ timestamp, status, error, code, message, path, details[] }`.
@@ -254,7 +258,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Image databáze: `mariadb:11.8`. Na vývojovém stroji už běží jiný Mailpit na portech 1025/8025, v kroku 10 je potřeba počítat s kolizí portů (konfigurovatelné přes `.env`).
 - Kontejnery se povinně tvoří přes `docker-compose.yml` v kořeni (nyní MariaDB, od kroku 10 i Mailpit). Hodnoty bere z `.env`. `.env` je v `.gitignore`, `.env.example` se commituje.
 - Proměnné: `LOG_FILE` (volitelná, výchozí `./.logs/app.log`), `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `JWT_ACCESS_TTL_MINUTES`, `JWT_REFRESH_TTL_DAYS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-- Krok 10: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace).
+- Krok 10: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, `APP_BASE_URL`, `EMAIL_VERIFICATION_TTL_HOURS`. Ve `.env.example` výchozí hodnoty míří na Mailpit (`localhost:1025`, bez autentizace). Navíc `MAILPIT_UI_PORT` (výchozí `8025`). `SMTP_PORT` používá docker-compose jako port na hostu i aplikace jako cílový port, takže při kolizi stačí změnit tuto jednu hodnotu (a `MAILPIT_UI_PORT`).
 
 ### Logování (krok 5)
 - Konfigurace jen v `application.properties` (Spring Boot logging): konzole + soubor `./.logs/app.log` (`logging.file.name=${LOG_FILE:./.logs/app.log}`), rotace `logging.logback.rollingpolicy.*` (`max-file-size=10MB`, `max-history=14`, `total-size-cap=200MB`; archivy se jmenují `app.log.yyyy-MM-dd.N.gz`). Složka `.logs/` je v `.gitignore`.
@@ -265,6 +269,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Chybový kód se předává přes atribut requestu, který nastaví `GlobalExceptionHandler` (a později i security handlery). Úroveň všech těchto řádků je INFO.
 
 ### Bruno
+- Spuštění z terminálu: `cd .bruno` a `npx @usebruno/cli run --env local` (spustí všechny requesty podle `seq`, vyžaduje běžící aplikaci, DB a Mailpit). Pokud jsou porty Mailpitu jiné než výchozí, přidat `--env-var mailpitUrl=http://localhost:<MAILPIT_UI_PORT>`. Stav k poslednímu kroku: 104 requestů, všechny projdou.
 - Kolekce ve složce `.bruno/` v kořeni projektu. Každý endpoint má request se skripty/testy (`assert`, `tests`). Prostředí `local` s `baseUrl`. Z loginu se tokeny ukládají do proměnných pro další requesty.
 - Každý krok doplní do kolekce své requesty, včetně negativních případů (401, 403, 404, 409, 400).
 

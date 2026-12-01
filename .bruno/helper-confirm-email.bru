@@ -1,0 +1,49 @@
+meta {
+  name: helper: confirm e-mail of {{verifyEmail}} via Mailpit
+  type: http
+  seq: 9000
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+docs {
+  Helper, not a test of its own. Registration requests set the variable verifyEmail and call it with
+  `await bru.runRequest("helper-confirm-email")`. It reads the confirmation e-mail from Mailpit
+  (the API of the mailpitUrl environment variable), extracts the token and confirms the address.
+  Run standalone it only repeats the last confirmation, which is harmless (idempotent).
+}
+
+script:post-response {
+  const email = bru.getVar("verifyEmail");
+  if (!email) { return; }
+  const mailpit = bru.getEnvVar("mailpitUrl");
+  const base = bru.getEnvVar("baseUrl");
+
+  // the e-mail is sent asynchronously, so wait until it shows up in Mailpit
+  let messageId = null;
+  for (let i = 0; i < 20 && !messageId; i++) {
+    const found = await bru.sendRequest({ method: "GET", url: mailpit + "/api/v1/search?query=to:" + encodeURIComponent(email) });
+    if (found.data.messages && found.data.messages.length > 0) {
+      messageId = found.data.messages[0].ID;
+    } else {
+      await bru.sleep(250);
+    }
+  }
+  if (!messageId) { throw new Error("Confirmation e-mail did not arrive in Mailpit"); }
+
+  const message = await bru.sendRequest({ method: "GET", url: mailpit + "/api/v1/message/" + messageId });
+  const match = /token=([A-Za-z0-9_-]+)/.exec(message.data.Text);
+  if (!match) { throw new Error("No token found in the confirmation e-mail"); }
+
+  const verified = await bru.sendRequest({
+    method: "POST",
+    url: base + "/api/auth/verify-email",
+    headers: { "Content-Type": "application/json" },
+    data: { token: match[1] }
+  });
+  if (verified.status !== 200) { throw new Error("E-mail confirmation failed with status " + verified.status); }
+}

@@ -22,3 +22,10 @@ script:pre-request {
 assert {
   res.status: eq 201
 }
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("verifyEmail", bru.getVar("delEmail"));
+    await bru.runRequest("helper-confirm-email");
+  }
+}

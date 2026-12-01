@@ -24,5 +24,9 @@ assert {
 }
 
 script:post-response {
+  if (res.status === 201) {
+    bru.setVar("verifyEmail", bru.getVar("roleEmail"));
+    await bru.runRequest("helper-confirm-email");
+  }
   bru.setVar("roleUserId", res.body.id);
 }

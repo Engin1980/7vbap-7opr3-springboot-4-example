@@ -18,5 +18,19 @@ services:
       timeout: 5s
       retries: 20
 
+  # Development SMTP server: catches all e-mails, web UI shows them (default http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: spring-boot-7opr3-demo-mailpit
+    restart: unless-stopped
+    ports:
+      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   mariadb_data:

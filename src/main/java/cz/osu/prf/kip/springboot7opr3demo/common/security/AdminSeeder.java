@@ -56,6 +56,7 @@ public class AdminSeeder implements ApplicationRunner {
     admin.setEmail(normalized);
     admin.setPasswordHash(passwordEncoder.encode(password));
     admin.setRole(AppUserRole.ADMIN);
+    admin.setEmailVerified(true);
     repository.save(admin);
     log.warn("Administrator account was created from ADMIN_EMAIL / ADMIN_PASSWORD in the configuration. "
         + "Change its password after the first login. The system must always have at least one administrator. "

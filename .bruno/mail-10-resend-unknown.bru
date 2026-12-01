@@ -1,0 +1,19 @@
+meta {
+  name: mail: resend for an unknown address is still 202
+  type: http
+  seq: 209
+}
+
+post {
+  url: {{baseUrl}}/api/auth/resend-verification
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "nobody-registered-with-this@example.com"}
+}
+
+assert {
+  res.status: eq 202
+}

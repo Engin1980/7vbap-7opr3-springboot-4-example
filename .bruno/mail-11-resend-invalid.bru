@@ -1,0 +1,19 @@
+meta {
+  name: mail: resend with an invalid e-mail 400
+  type: http
+  seq: 210
+}
+
+post {
+  url: {{baseUrl}}/api/auth/resend-verification
+  body: json
+  auth: none
+}
+
+body:json {
+  {"email": "not-an-email"}
+}
+
+assert {
+  res.status: eq 400
+}

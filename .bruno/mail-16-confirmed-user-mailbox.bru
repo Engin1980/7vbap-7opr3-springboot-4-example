@@ -1,0 +1,20 @@
+meta {
+  name: mail: confirmed user still has exactly one e-mail
+  type: http
+  seq: 215
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{mailEmail}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(700);
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: eq 1
+}

@@ -1,0 +1,16 @@
+meta {
+  name: mail: verify again via the e-mail link (GET) is idempotent 200
+  type: http
+  seq: 207
+}
+
+get {
+  url: {{baseUrl}}/api/auth/verify-email?token={{mailToken}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.alreadyVerified: eq true
+}

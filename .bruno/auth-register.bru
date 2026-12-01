@@ -33,3 +33,10 @@ tests {
     expect(JSON.stringify(res.getBody())).to.not.contain("assw");
   });
 }
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("verifyEmail", bru.getVar("userEmail"));
+    await bru.runRequest("helper-confirm-email");
+  }
+}

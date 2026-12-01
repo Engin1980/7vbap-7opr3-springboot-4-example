@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import cz.osu.prf.kip.springboot7opr3demo.common.error.ForbiddenException;
 import cz.osu.prf.kip.springboot7opr3demo.common.error.UnauthorizedException;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUser;
 import cz.osu.prf.kip.springboot7opr3demo.model.AppUserRepository;
@@ -45,6 +46,11 @@ public class AuthLoginUseCase {
       throw new UnauthorizedException("INVALID_CREDENTIALS", "Invalid e-mail or password");
     }
     AppUser user = found.get();
+    // Checked only after the password is known to be correct, so it cannot be used to probe which e-mails exist.
+    if (!user.isEmailVerified()) {
+      throw new ForbiddenException("EMAIL_NOT_VERIFIED",
+          "E-mail address is not confirmed yet, open the link in the confirmation e-mail");
+    }
     return AuthLoginResponse.of(
         jwtService.createAccessToken(user), jwtService.getAccessTtlSeconds(),
         refreshTokenService.issue(user), jwtService.getRefreshTtlSeconds(),
