@@ -114,7 +114,7 @@ Po implementaci každého kroku udělat commit do GIT.
 - Základní balíček: `cz.osu.prf.kip.springboot7opr3demo`. Struktura balíčků (závazná):
   - `api/<feature>/` (např. `api/health`, `api/user`, `api/auth`, `api/link`, `api/admin`): **všechno kolem controlleru**, tedy `XxxController`, `XxxRequest`, `XxxResponse` a `XxxUseCase` (VSA, jedna funkce = jeden controller + jeho use case). Žádné controllery mimo `api/`.
   - `model/`: JPA entity a repository (`AppUser`, `AppUserRepository`, ...).
-  - `services/`: sdílené služby, které nepatří do jednoho use case (např. `EmailSender`, `JwtService`, `PasswordService`).
+  - `services/`: univerzální služby bokem, které mohou sloužit různým use casům napříč celou aplikací (např. `EmailSender`, `JwtService`, `PasswordService`). `UseCase` do `services/` nepatří, ten vždy zůstává v `api/<feature>/` u svého controlleru. Službu tedy vytvářím, jen když dává smysl ji sdílet nebo oddělit.
   - `common/`: průřezové věci bez doménové logiky (global exception handling, security konfigurace, obecná konfigurace).
   - Balíček `health` byl po kroku 2 přesunut do `api/health`.
 - Větev: hlavní větev je `main` (přejmenováno v kroku 1).
